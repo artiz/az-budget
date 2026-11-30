@@ -20,7 +20,7 @@ OpenAI model (structure), with the user's own API key.
 manual entry / quick tile ─┐
 receipt photo ──► rust/receipt_ocr (docling.rs OCR + rqrr QR) ──► parser ──► one booking to confirm
 screenshot ─────► rust/receipt_ocr OCR ──► text ─┐
-statement PDF ──► docling.rs text layer (rows) ──┴► OpenAI (gpt-4.1-mini, JSON schema) ──► review list
+statement PDF ──► docling.rs text layer (rows) ──┴► OpenAI (gpt-5-mini, JSON schema) ──► review list
                                                      │
                        local queue ◄─────────────────┘
                             │ sync (like a Drive client)
@@ -149,7 +149,15 @@ the bookings in the file.
    for their category. Without an API key those rows are simply flagged for
    you to pick. Rows whose amount and date match an existing booking are
    marked *already booked* and unticked. Nothing is written before *Add n*.
-   Free text (screenshots) still goes to the model as a whole.
+   Free text (screenshots) still goes to the model as a whole, and so does a
+   single payment confirmation: a payment check with a text layer (an ERIP
+   "карт-чек"), or a banking app's transaction printout that is only a
+   picture (George "Transaktion…"), whose embedded JPEG is read by the
+   receipt OCR. A payment in another currency than the budget's comes back
+   with its currency and is converted at the official rate of its day (NBRB
+   for BYN, ECB via Frankfurter otherwise), the original and the rate in the
+   note; without a rate the row waits for its amount. Every amount in the
+   review list can be tapped and corrected (the bank's own rate).
 6. **Overview**: income, expenses with a traffic light against
    `Month limit 1/2` (green, amber from limit 1, red from limit 2; the same
    icon sits in the top bar of the home screen), balance (saldo), per-category actual
@@ -164,7 +172,9 @@ the bookings in the file.
    in Settings → Notifications as a percentage or a fixed amount, or switched
    off. The limit 2 warning only comes once limit 1 is passed.
 7. **Settings → OpenAI**: API key (stored in Android's encrypted storage) and
-   model (default `gpt-4.1-mini`). Only the statement/screenshot import uses it.
+   model (default `gpt-5-mini`; reasoning models get no temperature, and a
+   parameter a model rejects is dropped and the request repeated). Only the
+   statement/screenshot import uses it.
    **Settings → Language** overrides the system language (German, English,
    Russian).
 8. **Settings → Categories**: name, type, hint, icon (from a built-in set)
@@ -433,8 +443,9 @@ Dart tests to see what moved before committing the new fixtures.
   Android-only. iCloud Drive
   works through Apple's Android client only where that exists; Dropbox and
   Google Drive expose their folders through their Android apps.
-* A statement that is a scanned image (no text layer) is reported as empty;
-  photograph the page instead (screenshot path).
+* A PDF without a text layer is read through its embedded JPEG images; one
+  with other image encodings is reported as empty: photograph the page
+  instead (screenshot path).
 * The five sample receipt photos are previews whose QR codes are too small to
   decode; phone photos at full resolution decode. Only `arm64-v8a` is built by
   default.

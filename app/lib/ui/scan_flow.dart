@@ -2,7 +2,9 @@
 /// * receipt photo (camera or a shared image) → OCR → parser → one entry to confirm;
 /// * banking screenshot → OCR → LLM → review list;
 /// * PDF (picked or shared): a statement → rows → review list; a shop's
-///   digital receipt → text layer with positions → parser → one entry.
+///   digital receipt → text layer with positions → parser → one entry;
+///   a PDF without a text layer (a banking app's transaction confirmation
+///   saved as a picture) → its embedded images → OCR → LLM → review list.
 /// * shared text → LLM → review list.
 library;
 
@@ -16,7 +18,9 @@ import 'package:path_provider/path_provider.dart';
 
 import '../app.dart';
 import '../budget/receipt_to_entry.dart';
+import '../import/exchange_rates.dart';
 import '../import/openai_client.dart';
+import '../import/pdf_images.dart';
 import '../import/pdf_text.dart';
 import '../import/statement_import.dart';
 import '../import/statement_rows.dart';
@@ -63,20 +67,48 @@ Future<void> importScreenshot(BuildContext context) async {
   final text = await _withProgress<String?>(context, l.scanning, l.scanningHint, () async {
     final scope = AppScope.of(context);
     await scope.engine.ensureReady();
-    final scan = await ReceiptOcr.scanFile(shot.path);
-    // Reading order: top to bottom, left to right, one line per box row.
-    final lines = scan.result.lines.toList()..sort((a, b) => a.cy != b.cy ? a.cy.compareTo(b.cy) : a.x0.compareTo(b.x0));
-    final buf = StringBuffer();
-    double? lastCy;
-    for (final ln in lines) {
-      if (lastCy != null && (ln.cy - lastCy).abs() > ln.height * 0.6) buf.writeln();
-      buf.write('${ln.text}  ');
-      lastCy = ln.cy;
-    }
-    return buf.toString();
+    return _ocrText(shot.path);
   });
   if (text == null || !context.mounted) return;
   await _importText(context, text, sourceDescription: l.sourceScreenshot);
+}
+
+/// The text of an image for the model: reading order top to bottom, left to
+/// right, one line per row of boxes (a label and its value stay together).
+Future<String> _ocrText(String imagePath) async {
+  final scan = await ReceiptOcr.scanFile(imagePath);
+  final lines = scan.result.lines.toList()..sort((a, b) => a.cy != b.cy ? a.cy.compareTo(b.cy) : a.x0.compareTo(b.x0));
+  final buf = StringBuffer();
+  double? lastCy;
+  for (final ln in lines) {
+    if (lastCy != null && (ln.cy - lastCy).abs() > ln.height * 0.6) buf.writeln();
+    buf.write('${ln.text}  ');
+    lastCy = ln.cy;
+  }
+  return buf.toString();
+}
+
+/// A PDF without a text layer: OCR of its embedded page images (JPEG),
+/// empty when it has none.
+Future<String> _ocrPdfImages(BuildContext context, String pdfPath) async {
+  final images = PdfImages.jpegs(await File(pdfPath).readAsBytes());
+  if (images.isEmpty || !context.mounted) return '';
+  final scope = AppScope.of(context);
+  await scope.engine.ensureReady();
+  final dir = await getTemporaryDirectory();
+  final parts = <String>[];
+  for (var i = 0; i < images.length; i++) {
+    final file = File(p.join(dir.path, 'pdf_image_${DateTime.now().millisecondsSinceEpoch}_$i.jpg'));
+    await file.writeAsBytes(images[i].bytes, flush: true);
+    try {
+      parts.add(await _ocrText(file.path));
+    } finally {
+      try {
+        await file.delete();
+      } catch (_) {}
+    }
+  }
+  return parts.join('\n\n');
 }
 
 Future<void> importStatement(BuildContext context) async {
@@ -110,7 +142,14 @@ Future<void> importPdfFile(BuildContext context, String path, {required String n
   if (read == null || !context.mounted) return;
   final (text, lines) = read;
   if (text.trim().length < 40 || lines.lines.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.importNoText)));
+    // No text layer: a picture saved as PDF (George's "Transaktion…").
+    final scanned = await _withProgress<String>(context, l.scanning, l.scanningHint, () => _ocrPdfImages(context, path));
+    if (!context.mounted) return;
+    if (scanned == null || scanned.trim().length < 20) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.importNoText)));
+      return;
+    }
+    await _importText(context, scanned, sourceDescription: name);
     return;
   }
   if (StatementRows.looksLikeStatement(text)) {
@@ -156,6 +195,7 @@ Future<void> _importText(BuildContext context, String text, {required String sou
     categories: budget.categories,
     existing: budget.entries,
     rules: budget.file?.rules ?? const [],
+    homeCurrency: currencyCodeFor(scope.settings.currencySymbol),
   );
   final hint = ValueNotifier<String>(l.importLlmHint(scope.settings.openAiModel));
   final result = await _withProgress<StatementImportResult?>(
@@ -244,7 +284,9 @@ Future<T?> _withProgress<T>(BuildContext context, String title, Object hint, Fut
         children: [
           const CircularProgressIndicator(),
           const SizedBox(width: 20),
-          Expanded(child: ValueListenableBuilder<String>(valueListenable: hintListenable, builder: (_, v, _) => Text(v))),
+          Expanded(
+            child: ValueListenableBuilder<String>(valueListenable: hintListenable, builder: (_, v, _) => Text(v)),
+          ),
         ],
       ),
     ),

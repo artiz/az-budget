@@ -8,6 +8,7 @@ library;
 
 import '../budget/budget_file.dart';
 import '../budget/entry_suggest.dart';
+import 'exchange_rates.dart';
 import 'openai_client.dart';
 import 'statement_rows.dart';
 
@@ -21,6 +22,9 @@ class ProposedEntry {
     this.skipReason,
     this.duplicateOf,
     this.sourceLine = '',
+    this.foreignAmount,
+    this.foreignCurrency,
+    this.amountMissing = false,
   });
 
   BudgetEntry entry;
@@ -41,11 +45,32 @@ class ProposedEntry {
   BudgetEntry? duplicateOf;
   final String sourceLine;
 
+  /// The amount as the document shows it, when that is another currency
+  /// than the budget's (a payment in BYN); [entry] then has it converted.
+  final double? foreignAmount;
+  final String? foreignCurrency;
+
+  /// No exchange rate could be found: the amount must be typed in review.
+  bool amountMissing;
+
   bool get isDuplicate => duplicateOf != null;
-  bool get needsReview => question != null || confidence < 0.6 || alternatives.isNotEmpty;
+  bool get needsReview => question != null || confidence < 0.6 || alternatives.isNotEmpty || amountMissing;
 
   /// Selected for import by default?
-  bool get defaultSelected => !isDuplicate && skipReason == null;
+  bool get defaultSelected => !isDuplicate && skipReason == null && !amountMissing;
+
+  ProposedEntry copyWith({BudgetEntry? entry, String? question, bool? amountMissing}) => ProposedEntry(
+    entry: entry ?? this.entry,
+    confidence: confidence,
+    alternatives: alternatives,
+    question: question ?? this.question,
+    skipReason: skipReason,
+    duplicateOf: duplicateOf,
+    sourceLine: sourceLine,
+    foreignAmount: foreignAmount,
+    foreignCurrency: foreignCurrency,
+    amountMissing: amountMissing ?? this.amountMissing,
+  );
 }
 
 class StatementImportResult {
@@ -56,9 +81,22 @@ class StatementImportResult {
 }
 
 class StatementImporter {
-  StatementImporter({required this.client, required this.categories, required this.existing, DateTime? now, this.ownNames = const [], this.rules = const []})
-      : _now = now ?? DateTime.now(),
-        _suggest = EntrySuggestions(existing, now: now);
+  StatementImporter({
+    required this.client,
+    required this.categories,
+    required this.existing,
+    DateTime? now,
+    this.ownNames = const [],
+    this.rules = const [],
+    this.homeCurrency = 'EUR',
+    ExchangeRates? rates,
+  }) : _now = now ?? DateTime.now(),
+       _rates = rates ?? ExchangeRates(),
+       _suggest = EntrySuggestions(existing, now: now);
+
+  /// The budget's currency (ISO code); bookings in another one are converted.
+  final String homeCurrency;
+  final ExchangeRates _rates;
 
   /// Null when no API key is set: rows are still read, unknown categories
   /// are left for the review screen.
@@ -87,17 +125,32 @@ class StatementImporter {
   String systemPrompt() {
     final buf = StringBuffer();
     buf.writeln('You convert bank statements, credit card statements and banking-app screenshots into rows of a household budget spreadsheet.');
-    buf.writeln('Return every booking as a row with: date (YYYY-MM-DD, the booking/value date), category (exactly one of the names below), '
-        'description (short, the merchant or purpose as the owner would write it: "Spar", "Miete", "Netflix", a person name for pocket money), '
-        'amount (EUR, 2 decimals), note (optional: foreign amount with currency, card, reference), confidence (0..1), '
-        'alternatives (other plausible categories when unsure, else empty), question (one short question for the owner when you cannot decide, else empty string), '
-        'skip_reason (non-empty when the line is NOT a booking of this budget, see rules).');
+    buf.writeln(
+      'Return every booking as a row with: date (YYYY-MM-DD, the booking/value date), category (exactly one of the names below), '
+      'description (short, the merchant or purpose as the owner would write it: "Spar", "Miete", "Netflix", a person name for pocket money), '
+      'amount (2 decimals) and currency (ISO code of that amount), note (optional: card, reference, a foreign amount the bank converted), confidence (0..1), '
+      'alternatives (other plausible categories when unsure, else empty), question (one short question for the owner when you cannot decide, else empty string), '
+      'skip_reason (non-empty when the line is NOT a booking of this budget, see rules).',
+    );
     buf.writeln();
+    buf.writeln(
+      'Amounts: the budget is kept in $homeCurrency. Give the amount the account was charged in $homeCurrency when the text shows it '
+      '(a card payment abroad: the $homeCurrency amount, the foreign one goes to the note). When the text shows only another currency '
+      '(a payment in BYN, USD…), give that amount with its currency code; the app converts it. Never convert amounts yourself.',
+    );
+    buf.writeln(
+      'The text can also be ONE payment confirmation instead of a statement: a banking app\'s transaction printout '
+      '(Erste/George "Transaktion", "Diese Transaktion wurde gebucht"), a payment check ("карт-чек", ERIP, "Детали платежа"). '
+      'Then return exactly one row: the booking date, the amount, the payee or service as the owner would write it; '
+      'ignore IBANs, BIC, references, card numbers, the owner\'s own name and "printed on" dates.',
+    );
     buf.writeln('Sign convention: expenses are POSITIVE numbers, income (salary, refunds, cashback, Kindergeld, AMS, interest) is NEGATIVE and uses the income category.');
     buf.writeln('Rules:');
     buf.writeln('- Credit card statement payments ("Kreditkartenrechnung", "Zuzahlung Kreditkarte") use the transfer category for credit cards if one exists, positive amount.');
     buf.writeln('- Cash withdrawals (ATM, Bankomat, AUTOMAT) are not bookings: skip_reason "cash withdrawal".');
-    buf.writeln('- Transfers between the owner\'s own accounts (savings, "transfer between my accounts", the same person name as the account owner, business account "Privateinlage") are not bookings: skip_reason "own transfer".');
+    buf.writeln(
+      '- Transfers between the owner\'s own accounts (savings, "transfer between my accounts", the same person name as the account owner, business account "Privateinlage") are not bookings: skip_reason "own transfer".',
+    );
     buf.writeln('- Transfers to family members: use the pocket-money/children category if the file has one; if unsure set a question.');
     buf.writeln('- Account fees and bank charges go to the bank-fees category; their refunds ("Bonus Kontoführung") are income.');
     buf.writeln('- Keep every booking, do not merge lines. Ignore running balances, headers, footers and page numbers.');
@@ -117,36 +170,37 @@ class StatementImporter {
   }
 
   static Map<String, dynamic> schema() => {
-        'type': 'object',
-        'additionalProperties': false,
-        'properties': {
-          'rows': {
-            'type': 'array',
-            'items': {
-              'type': 'object',
-              'additionalProperties': false,
-              'properties': {
-                'date': {'type': 'string'},
-                'category': {'type': 'string'},
-                'description': {'type': 'string'},
-                'amount': {'type': 'number'},
-                'note': {'type': 'string'},
-                'confidence': {'type': 'number'},
-                'alternatives': {
-                  'type': 'array',
-                  'items': {'type': 'string'},
-                },
-                'question': {'type': 'string'},
-                'skip_reason': {'type': 'string'},
-                'source': {'type': 'string'},
-              },
-              'required': ['date', 'category', 'description', 'amount', 'note', 'confidence', 'alternatives', 'question', 'skip_reason', 'source'],
+    'type': 'object',
+    'additionalProperties': false,
+    'properties': {
+      'rows': {
+        'type': 'array',
+        'items': {
+          'type': 'object',
+          'additionalProperties': false,
+          'properties': {
+            'date': {'type': 'string'},
+            'category': {'type': 'string'},
+            'description': {'type': 'string'},
+            'amount': {'type': 'number'},
+            'currency': {'type': 'string'},
+            'note': {'type': 'string'},
+            'confidence': {'type': 'number'},
+            'alternatives': {
+              'type': 'array',
+              'items': {'type': 'string'},
             },
+            'question': {'type': 'string'},
+            'skip_reason': {'type': 'string'},
+            'source': {'type': 'string'},
           },
-          'notes': {'type': 'string'},
+          'required': ['date', 'category', 'description', 'amount', 'currency', 'note', 'confidence', 'alternatives', 'question', 'skip_reason', 'source'],
         },
-        'required': ['rows', 'notes'],
-      };
+      },
+      'notes': {'type': 'string'},
+    },
+    'required': ['rows', 'notes'],
+  };
 
   /// Statement text → proposals. A statement with recognisable rows is read
   /// deterministically (dates and amounts exact), the model only names the
@@ -179,7 +233,49 @@ class StatementImporter {
       if (n.isNotEmpty) notes.add(n);
     }
     onProgress?.call(chunks.length, chunks.length);
-    return parseResponse({'rows': rows, 'notes': notes.join(' ')}, sourceDescription: sourceDescription);
+    final result = parseResponse({'rows': rows, 'notes': notes.join(' ')}, sourceDescription: sourceDescription);
+    if (result.proposals.any((p) => p.foreignCurrency != null)) {
+      await convertForeign(result.proposals);
+      markDuplicates(result.proposals, existing);
+    }
+    return result;
+  }
+
+  /// Bookings in another currency get the official rate of their day
+  /// ([ExchangeRates]): the amount converted, the original and the rate in
+  /// the note, and a question so the review shows it. Without a rate the
+  /// amount is left at 0 for the user to type, and the row unselected.
+  Future<void> convertForeign(List<ProposedEntry> proposals) async {
+    for (var i = 0; i < proposals.length; i++) {
+      final p = proposals[i];
+      final cur = p.foreignCurrency;
+      final foreign = p.foreignAmount;
+      if (cur == null || foreign == null) continue;
+      final shown = '${_plain(foreign.abs())} $cur';
+      try {
+        final r = await _rates.rate(cur, homeCurrency, p.entry.date);
+        final converted = (foreign * r.rate * 100).round() / 100;
+        final rateText = '1 $homeCurrency = ${_plain(1 / r.rate, digits: 4)} $cur (${r.source})';
+        proposals[i] = p.copyWith(
+          entry: p.entry.copyWith(amount: converted, note: _joinNote(p.entry.note, '$shown · $rateText')),
+          question: '$shown → $homeCurrency',
+        );
+      } on ExchangeRateException {
+        proposals[i] = p.copyWith(
+          entry: p.entry.copyWith(amount: 0, note: _joinNote(p.entry.note, shown)),
+          question: '$homeCurrency? ($shown)',
+          amountMissing: true,
+        );
+      }
+    }
+  }
+
+  static String _joinNote(String note, String add) => note.isEmpty ? add : (note.contains(add) ? note : '$note; $add');
+
+  /// 180 → "180", 54.5 → "54,50", 3.29834 → "3,2983" (digits for rates).
+  static String _plain(double v, {int digits = 2}) {
+    if (digits == 2 && v == v.roundToDouble()) return v.toInt().toString();
+    return v.toStringAsFixed(digits).replaceAll('.', ',');
   }
 
   Future<StatementImportResult> _importRows(String body, {required String sourceDescription, void Function(int done, int total)? onProgress}) async {
@@ -222,29 +318,29 @@ class StatementImporter {
   }
 
   static Map<String, dynamic> categorySchema() => {
-        'type': 'object',
-        'additionalProperties': false,
-        'properties': {
-          'rows': {
-            'type': 'array',
-            'items': {
-              'type': 'object',
-              'additionalProperties': false,
-              'properties': {
-                'id': {'type': 'integer'},
-                'category': {'type': 'string'},
-                'confidence': {'type': 'number'},
-                'alternatives': {
-                  'type': 'array',
-                  'items': {'type': 'string'},
-                },
-              },
-              'required': ['id', 'category', 'confidence', 'alternatives'],
+    'type': 'object',
+    'additionalProperties': false,
+    'properties': {
+      'rows': {
+        'type': 'array',
+        'items': {
+          'type': 'object',
+          'additionalProperties': false,
+          'properties': {
+            'id': {'type': 'integer'},
+            'category': {'type': 'string'},
+            'confidence': {'type': 'number'},
+            'alternatives': {
+              'type': 'array',
+              'items': {'type': 'string'},
             },
           },
+          'required': ['id', 'category', 'confidence', 'alternatives'],
         },
-        'required': ['rows'],
-      };
+      },
+    },
+    'required': ['rows'],
+  };
 
   /// Ask the model only for categories of the given proposals. Returns
   /// (category, confidence, alternatives) keyed by sourceLine+description.
@@ -277,7 +373,10 @@ class StatementImporter {
       if (id == null || id < 0 || id >= rows.length) continue;
       final cat = m['category'] as String?;
       if (cat == null || !names.contains(cat)) continue;
-      final alts = [for (final a in (m['alternatives'] as List<dynamic>? ?? const [])) if (a is String && names.contains(a) && a != cat) a];
+      final alts = [
+        for (final a in (m['alternatives'] as List<dynamic>? ?? const []))
+          if (a is String && names.contains(a) && a != cat) a,
+      ];
       final p = rows[id];
       out[p.sourceLine + p.entry.description] = (cat, ((m['confidence'] as num?) ?? 0.5).toDouble().clamp(0, 1).toDouble(), alts);
     }
@@ -334,6 +433,10 @@ class StatementImporter {
         if (cat.isIncome && amount > 0) amount = -amount;
         if (!cat.isIncome && amount < 0 && !cat.isTransfer) amount = -amount;
       }
+      // Another currency than the budget's: converted after parsing (convertForeign).
+      var currency = ((m['currency'] as String?) ?? '').trim().toUpperCase();
+      if (!RegExp(r'^[A-Z]{3}$').hasMatch(currency)) currency = homeCurrency;
+      final foreign = currency == homeCurrency ? null : amount;
       final entry = BudgetEntry(
         date: DateTime(date.year, date.month, date.day),
         category: category,
@@ -341,14 +444,18 @@ class StatementImporter {
         amount: (amount * 100).round() / 100,
         note: ((m['note'] as String?) ?? '').trim(),
       );
-      proposals.add(ProposedEntry(
-        entry: entry,
-        confidence: confidence,
-        alternatives: alternatives,
-        question: question,
-        skipReason: skip,
-        sourceLine: ((m['source'] as String?) ?? '').trim(),
-      ));
+      proposals.add(
+        ProposedEntry(
+          entry: entry,
+          confidence: confidence,
+          alternatives: alternatives,
+          question: question,
+          skipReason: skip,
+          sourceLine: ((m['source'] as String?) ?? '').trim(),
+          foreignAmount: foreign,
+          foreignCurrency: foreign == null ? null : currency,
+        ),
+      );
     }
     markDuplicates(proposals, existing);
     return StatementImportResult(proposals: proposals, sourceDescription: sourceDescription, notes: (json['notes'] as String?) ?? '');
@@ -359,12 +466,17 @@ class StatementImporter {
   static void markDuplicates(List<ProposedEntry> proposals, List<BudgetEntry> existing, {int days = 5}) {
     final used = <BudgetEntry>{};
     for (final p in proposals) {
+      p.duplicateOf = null;
       if (p.skipReason != null) continue;
+      // A foreign amount booked by hand at the bank's rate has another
+      // amount, but its note names the original ("180 BYN").
+      final foreign = p.foreignCurrency == null || p.foreignAmount == null ? null : _foreignPattern(p.foreignAmount!.abs(), p.foreignCurrency!);
       BudgetEntry? best;
       var bestDays = days + 1;
       for (final e in existing) {
         if (used.contains(e)) continue;
-        if ((e.amount - p.entry.amount).abs() > 0.011) continue;
+        final sameAmount = (e.amount - p.entry.amount).abs() <= 0.011;
+        if (!sameAmount && !(foreign != null && foreign.hasMatch(e.note))) continue;
         final d = (e.date.difference(p.entry.date).inDays).abs();
         if (d <= days && d < bestDays) {
           best = e;
@@ -376,6 +488,14 @@ class StatementImporter {
         p.duplicateOf = best;
       }
     }
+  }
+
+  /// "180 BYN", "180,00 BYN", "180.00 BYN", "BYN 180" in a note.
+  static RegExp _foreignPattern(double amount, String currency) {
+    final whole = amount.truncate();
+    final cents = ((amount - whole) * 100).round();
+    final number = cents == 0 ? '$whole(?:[.,]00?)?' : '$whole[.,]${cents.toString().padLeft(2, '0')}';
+    return RegExp('(?<![\\d.,])(?:$number\\s*$currency|$currency\\s*$number)(?![\\d])', caseSensitive: false);
   }
 
   static String? _closestName(String wanted, List<String> names) {

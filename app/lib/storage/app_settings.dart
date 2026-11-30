@@ -9,7 +9,7 @@ import '../budget/entry_suggest.dart' show QuickTile;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String defaultOpenAiModel = 'gpt-4.1-mini';
+const String defaultOpenAiModel = 'gpt-5-mini';
 
 class AppSettings extends ChangeNotifier {
   AppSettings._(this._prefs, this._secure);

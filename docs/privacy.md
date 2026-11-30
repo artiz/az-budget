@@ -1,6 +1,6 @@
 # AZ Budget – Privacy Policy / Datenschutzerklärung
 
-_Last updated: 13 November 2026_
+_Last updated: 30 November 2026_
 
 ## English
 
@@ -27,6 +27,13 @@ This happens only when you start an import and only with your own key. Your
 key is stored in Android's encrypted storage on the device. Without a key the
 app works offline and never sends anything.
 
+**Exchange rates.** When such an import finds a payment in another currency
+than your budget's (say BYN), the app asks for the official rate of that day:
+the National Bank of the Republic of Belarus (api.nbrb.by) for BYN, the
+European Central Bank's reference rates via Frankfurter (api.frankfurter.dev)
+for other currencies. Only the two currency codes and the date are sent;
+no amounts, names or other data.
+
 **What we collect.** Nothing. The app has no analytics, no crash reporting,
 no advertising and no tracking. The developer has no access to your
 spreadsheet or your receipts.
@@ -35,7 +42,8 @@ spreadsheet or your receipts.
 when the month's expenses reach a limit you set. Notifications are generated
 on the device.
 
-**Permissions.** Internet (only for the optional OpenAI import), notifications
+**Permissions.** Internet (only for the optional OpenAI import and its
+exchange rates), notifications
 (the limit alerts), camera (receipt photos). The app's own receipt camera
 analyses the live picture on the device to see whether a receipt lies between
 its guide lines; those frames are not stored or sent anywhere, only the photo
@@ -75,6 +83,13 @@ Das passiert nur, wenn du einen Import startest, und nur mit deinem eigenen
 Schlüssel. Der Schlüssel liegt im verschlüsselten Speicher von Android auf
 dem Gerät. Ohne Schlüssel arbeitet die App offline und sendet nichts.
 
+**Wechselkurse.** Findet ein solcher Import eine Zahlung in einer anderen
+Währung als der deines Budgets (etwa BYN), fragt die App den amtlichen Kurs
+dieses Tages ab: bei der Nationalbank der Republik Belarus (api.nbrb.by) für
+BYN, die Referenzkurse der Europäischen Zentralbank über Frankfurter
+(api.frankfurter.dev) für andere Währungen. Gesendet werden nur die beiden
+Währungscodes und das Datum, keine Beträge, Namen oder anderen Daten.
+
 **Was wir erheben.** Nichts. Keine Analyse, keine Absturzberichte, keine
 Werbung, kein Tracking. Der Entwickler hat keinen Zugriff auf deine Tabelle
 oder deine Belege.
@@ -83,7 +98,8 @@ oder deine Belege.
 Benachrichtigung, wenn die Monatsausgaben ein von dir gesetztes Limit
 erreichen. Sie wird auf dem Gerät erzeugt.
 
-**Berechtigungen.** Internet (nur für den optionalen OpenAI-Import),
+**Berechtigungen.** Internet (nur für den optionalen OpenAI-Import und
+seine Wechselkurse),
 Benachrichtigungen (Limit-Hinweise), Kamera (Belegfotos). Die eigene
 Belegkamera der App wertet das Livebild auf dem Gerät aus, um zu erkennen, ob
 ein Beleg zwischen den Hilfslinien liegt; diese Bilder werden weder
