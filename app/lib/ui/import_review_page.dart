@@ -1,5 +1,7 @@
 /// Review of the rows the model proposed from a statement or screenshot:
-/// tick what to import, fix categories, answer the model's questions.
+/// tick what to import, fix categories and amounts, answer the model's
+/// questions. A row in another currency that could not be converted waits
+/// for its amount here.
 library;
 
 import 'package:flutter/material.dart';
@@ -28,7 +30,8 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
     final budget = AppScope.of(context).budget;
     final entries = <BudgetEntry>[];
     for (var i = 0; i < _selected.length; i++) {
-      if (_selected[i]) entries.add(widget.result.proposals[i].entry);
+      final p = widget.result.proposals[i];
+      if (_selected[i] && !p.amountMissing) entries.add(p.entry);
     }
     if (entries.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.importNothingSelected)));
@@ -38,6 +41,40 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.importDone(entries.length))));
     Navigator.of(context).pop();
+  }
+
+  /// Tap on an amount: type it (a booking in another currency without a
+  /// rate, or a rate to correct to what the bank charged).
+  Future<void> _editAmount(int i) async {
+    final l = AppLocalizations.of(context);
+    final budget = AppScope.of(context).budget;
+    final p = widget.result.proposals[i];
+    final controller = TextEditingController(text: p.entry.amount == 0 ? '' : euroShortPlain(p.entry.amount.abs()));
+    final foreign = p.foreignCurrency == null || p.foreignAmount == null ? null : '${euroShortPlain(p.foreignAmount!.abs())} ${p.foreignCurrency}';
+    final value = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.amount),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: InputDecoration(suffixText: moneySymbol, helperText: foreign),
+          onSubmitted: (t) => Navigator.pop(ctx, parseAmount(t)),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, parseAmount(controller.text)), child: Text(l.save)),
+        ],
+      ),
+    );
+    if (value == null || value == 0 || !mounted) return;
+    final income = budget.file?.category(p.entry.category)?.isIncome ?? false;
+    final signed = income ? -value.abs() : value.abs();
+    setState(() {
+      widget.result.proposals[i] = p.copyWith(entry: p.entry.copyWith(amount: (signed * 100).round() / 100), amountMissing: false);
+      _selected[i] = true;
+    });
   }
 
   Future<void> _chooseCategory(int i) async {
@@ -70,8 +107,8 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
               trailing: n == p.entry.category
                   ? const Icon(Icons.check)
                   : p.alternatives.contains(n)
-                      ? Icon(Icons.auto_awesome, size: 16, color: Theme.of(ctx).colorScheme.primary)
-                      : null,
+                  ? Icon(Icons.auto_awesome, size: 16, color: Theme.of(ctx).colorScheme.primary)
+                  : null,
               onTap: () => Navigator.pop(ctx, n),
             ),
         ],
@@ -92,20 +129,22 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
     final pattern = p.entry.description.trim();
     if (pattern.isEmpty || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(SnackBar(
-      content: Text('$pattern → $picked'),
-      action: SnackBarAction(
-        label: l.saveAsRule,
-        onPressed: () async {
-          try {
-            await budget.addRule(BudgetRule(pattern: pattern, category: picked));
-            messenger.showSnackBar(SnackBar(content: Text(l.ruleSaved(pattern, picked))));
-          } catch (e) {
-            messenger.showSnackBar(SnackBar(content: Text(l.importFailed(e.toString()))));
-          }
-        },
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('$pattern → $picked'),
+        action: SnackBarAction(
+          label: l.saveAsRule,
+          onPressed: () async {
+            try {
+              await budget.addRule(BudgetRule(pattern: pattern, category: picked));
+              messenger.showSnackBar(SnackBar(content: Text(l.ruleSaved(pattern, picked))));
+            } catch (e) {
+              messenger.showSnackBar(SnackBar(content: Text(l.importFailed(e.toString()))));
+            }
+          },
+        ),
       ),
-    ));
+    );
   }
 
   @override
@@ -121,7 +160,7 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
             onPressed: () => setState(() {
               final all = _count < proposals.length;
               for (var i = 0; i < _selected.length; i++) {
-                _selected[i] = all && proposals[i].skipReason == null;
+                _selected[i] = all && proposals[i].skipReason == null && !proposals[i].amountMissing;
               }
             }),
             child: Text(l.importSelectAll),
@@ -147,13 +186,14 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
                 final String? flag = p.isDuplicate
                     ? l.importDuplicate
                     : p.skipReason != null
-                        ? l.importSkipped(p.skipReason!)
-                        : p.needsReview
-                            ? (p.question ?? l.importNeedsReview)
-                            : null;
+                    ? l.importSkipped(p.skipReason!)
+                    : p.needsReview
+                    ? (p.question ?? l.importNeedsReview)
+                    : null;
                 return CheckboxListTile(
                   value: _selected[idx],
-                  onChanged: (v) => setState(() => _selected[idx] = v ?? false),
+                  // A row without an amount asks for it first.
+                  onChanged: (v) => v == true && p.amountMissing ? _editAmount(idx) : setState(() => _selected[idx] = v ?? false),
                   controlAffinity: ListTileControlAffinity.leading,
                   dense: true,
                   title: Row(
@@ -166,7 +206,19 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
                           style: TextStyle(fontWeight: FontWeight.w500, color: muted ? scheme.onSurfaceVariant : null),
                         ),
                       ),
-                      Text(euro(e.amount), style: TextStyle(fontWeight: FontWeight.w600, color: e.amount < 0 ? scheme.tertiary : (muted ? scheme.onSurfaceVariant : scheme.onSurface))),
+                      InkWell(
+                        key: ValueKey('import-amount-$idx'),
+                        onTap: () => _editAmount(idx),
+                        child: p.amountMissing
+                            ? Text(
+                                l.amountRequired,
+                                style: TextStyle(fontWeight: FontWeight.w600, color: scheme.primary),
+                              )
+                            : Text(
+                                euro(e.amount),
+                                style: TextStyle(fontWeight: FontWeight.w600, color: e.amount < 0 ? scheme.tertiary : (muted ? scheme.onSurfaceVariant : scheme.onSurface)),
+                              ),
+                      ),
                     ],
                   ),
                   subtitle: Row(
@@ -178,24 +230,39 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
                           children: [
                             CategoryDot(name: e.category, size: 8),
                             const SizedBox(width: 6),
-                            Text(e.category, style: TextStyle(fontSize: 12, color: p.needsReview && !muted ? scheme.primary : scheme.onSurfaceVariant, fontWeight: p.needsReview ? FontWeight.w600 : null)),
+                            Text(
+                              e.category,
+                              style: TextStyle(fontSize: 12, color: p.needsReview && !muted ? scheme.primary : scheme.onSurfaceVariant, fontWeight: p.needsReview ? FontWeight.w600 : null),
+                            ),
                             Icon(Icons.arrow_drop_down, size: 16, color: scheme.onSurfaceVariant),
                           ],
                         ),
                       ),
                       if (flag != null) ...[
                         const SizedBox(width: 6),
-                        Expanded(child: Text(flag, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: p.isDuplicate || p.skipReason != null ? scheme.onSurfaceVariant : scheme.primary))),
+                        Expanded(
+                          child: Text(
+                            flag,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: p.isDuplicate || p.skipReason != null ? scheme.onSurfaceVariant : scheme.primary),
+                          ),
+                        ),
                       ] else if (e.note.isNotEmpty)
-                        Expanded(child: Text(' · ${oneLine(e.note)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant))),
+                        Expanded(
+                          child: Text(
+                            ' · ${oneLine(e.note)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+                          ),
+                        ),
                     ],
                   ),
                 );
               },
             ),
-      floatingActionButton: proposals.isEmpty
-          ? null
-          : FloatingActionButton.extended(onPressed: _apply, icon: const Icon(Icons.download_done), label: Text(l.importApply(_count))),
+      floatingActionButton: proposals.isEmpty ? null : FloatingActionButton.extended(onPressed: _apply, icon: const Icon(Icons.download_done), label: Text(l.importApply(_count))),
     );
   }
 }

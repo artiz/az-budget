@@ -21,7 +21,7 @@ und einem OpenAI-Modell (Struktur) zu Buchungen, mit dem eigenen API-Schlüssel.
 Eingabe von Hand / Schnellbuchung ─┐
 Belegfoto ──► rust/receipt_ocr (docling.rs OCR + rqrr QR) ──► Parser ──► eine Buchung zum Bestätigen
 Screenshot ─► rust/receipt_ocr OCR ──► Text ─┐
-Auszug-PDF ─► docling.rs Textebene (Zeilen) ─┴► OpenAI (gpt-4.1-mini, JSON-Schema) ──► Prüfliste
+Auszug-PDF ─► docling.rs Textebene (Zeilen) ─┴► OpenAI (gpt-5-mini, JSON-Schema) ──► Prüfliste
                                                      │
                      lokale Warteschlange ◄──────────┘
                             │ Abgleich (wie ein Drive-Client)
@@ -162,7 +162,15 @@ Datei.
    zum Auswählen markiert. Zeilen, deren Betrag und Datum zu einer bestehenden
    Buchung passen, werden als *schon gebucht* markiert und abgewählt. Nichts
    wird geschrieben vor *n übernehmen*. Freier Text (Screenshots) geht
-   weiterhin als Ganzes an das Modell.
+   weiterhin als Ganzes an das Modell, ebenso eine einzelne
+   Zahlungsbestätigung: ein Zahlungsbeleg mit Textebene (ein ERIP-„карт-чек“)
+   oder ein Transaktionsausdruck einer Banking-App, der nur ein Bild ist
+   (George „Transaktion…“), dessen eingebettetes JPEG die Beleg-OCR liest. Eine
+   Zahlung in einer anderen Währung als der des Budgets kommt mit ihrer
+   Währung zurück und wird zum amtlichen Kurs ihres Tages umgerechnet (NBRB für
+   BYN, sonst EZB über Frankfurter), Original und Kurs in der Notiz; ohne Kurs
+   wartet die Zeile auf ihren Betrag. Jeder Betrag in der Prüfliste lässt sich
+   antippen und korrigieren (der Kurs der eigenen Bank).
 6. **Übersicht**: Einnahmen, Ausgaben mit Ampel gegen `Monatslimit 1/2` (grün,
    gelb ab Limit 1, rot ab Limit 2; dasselbe Symbol sitzt oben im
    Startbildschirm), Saldo, Ist gegen Plan je Kategorie mit einem Stift zum
@@ -178,8 +186,10 @@ Datei.
    Prozent oder fester Betrag, oder abschaltbar. Die Warnung vor Limit 2 kommt
    erst, wenn Limit 1 überschritten ist.
 7. **Einstellungen → OpenAI**: API-Schlüssel (im verschlüsselten Speicher von
-   Android) und Modell (Standard `gpt-4.1-mini`). Nur der Import von Auszügen
-   und Screenshots nutzt es. **Einstellungen → Sprache** überschreibt die
+   Android) und Modell (Standard `gpt-5-mini`; Reasoning-Modelle bekommen
+   keine Temperatur, und einen Parameter, den ein Modell ablehnt, lässt die
+   App weg und fragt erneut). Nur der Import von Auszügen und Screenshots
+   nutzt es. **Einstellungen → Sprache** überschreibt die
    Systemsprache (Deutsch, Englisch, Russisch).
 8. **Einstellungen → Kategorien**: Name, Typ, Hinweis, Symbol (aus einem
    eingebauten Satz) und Farbe jeder Kategorie, gespeichert im Blatt
@@ -464,8 +474,9 @@ zu sehen, was sich bewegt hat, bevor die neuen Testdateien committet werden.
   der OCR-Bibliothek gibt es nur für Android. iCloud Drive funktioniert nur
   dort, wo es Apples Android-Client gibt; Dropbox und Google Drive stellen
   ihre Ordner über ihre Android-Apps bereit.
-* Ein Kontoauszug, der ein gescanntes Bild ist (keine Textebene), wird als leer
-  gemeldet; dann die Seite fotografieren (Weg über den Screenshot).
+* Ein PDF ohne Textebene wird über seine eingebetteten JPEG-Bilder gelesen;
+  eines mit anderen Bildformaten wird als leer gemeldet, dann die Seite
+  fotografieren (Weg über den Screenshot).
 * Die fünf Beispielfotos sind Vorschaubilder, deren QR-Codes zu klein zum
   Dekodieren sind; Handyfotos in voller Auflösung werden dekodiert.
   Standardmäßig wird nur `arm64-v8a` gebaut.
