@@ -342,9 +342,32 @@ class MainActivity : FlutterActivity() {
         if (DocumentsContract.isDocumentUri(this, uri)) DocumentsContract.getDocumentId(uri) else DocumentsContract.getTreeDocumentId(uri)
 
     /** The sub-folder at [path] below [folder], created where missing. */
+    /// Folders found or created by [ensureFolder], by tree and path: the
+    /// Drive provider lists a folder's children from its own cache, so a
+    /// folder created a moment ago can be missing from the list, and a
+    /// second lookup would create a second "2026" next to it (Drive allows
+    /// equal names). The remembered folder is used while it still exists.
+    private val folderCache by lazy { getSharedPreferences("folder_cache", MODE_PRIVATE) }
+
+    private fun isFolder(uri: Uri): Boolean = try {
+        contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use { c ->
+            c.moveToFirst() && c.getString(0) == DocumentsContract.Document.MIME_TYPE_DIR
+        } ?: false
+    } catch (e: Exception) {
+        false
+    }
+
     private fun ensureFolder(folder: Uri, path: List<String>): Uri {
         var current = DocumentsContract.buildDocumentUriUsingTree(folder, folderDocId(folder))
+        val prefix = StringBuilder(folder.toString())
         for (name in path) {
+            prefix.append('/').append(name)
+            val key = prefix.toString()
+            val cached = folderCache.getString(key, null)?.let { Uri.parse(it) }
+            if (cached != null && isFolder(cached)) {
+                current = cached
+                continue
+            }
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(current, DocumentsContract.getDocumentId(current))
             var found: Uri? = null
             contentResolver.query(
@@ -362,6 +385,7 @@ class MainActivity : FlutterActivity() {
             current = found
                 ?: DocumentsContract.createDocument(contentResolver, current, DocumentsContract.Document.MIME_TYPE_DIR, name)
                 ?: throw IllegalStateException("cannot create folder $name")
+            folderCache.edit().putString(key, current.toString()).apply()
         }
         return current
     }
