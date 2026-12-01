@@ -1060,6 +1060,12 @@ abstract class AppLocalizations {
   /// **'How to use the app'**
   String get howToUse;
 
+  /// No description provided for @duplicateYearFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget {year}.xlsx is in your folder twice. The app uses the one changed last; open the folder and remove the other after checking it holds no bookings you need.'**
+  String duplicateYearFile(int year);
+
   /// No description provided for @fileCreatedNotice.
   ///
   /// In en, this message translates to:

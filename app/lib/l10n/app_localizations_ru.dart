@@ -580,6 +580,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get howToUse => 'Как пользоваться приложением';
 
   @override
+  String duplicateYearFile(int year) {
+    return 'В папке два файла Budget $year.xlsx. Приложение использует последний изменённый; проверьте второй на нужные записи и удалите его.';
+  }
+
+  @override
   String fileCreatedNotice(int year, String language) {
     return 'В вашей папке создан Budget $year.xlsx ($language). Категории, план и лимиты можно менять в обзоре или в файле.';
   }

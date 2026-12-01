@@ -39,6 +39,9 @@ class _EntriesPageState extends State<EntriesPage> {
   bool _loadingMore = false;
   bool _tilesOpen = false;
 
+  /// The duplicate-file banner was dismissed (it comes back on the next start).
+  bool _duplicateSeen = false;
+
   /// Selected calendar day; null until the calendar is first shown.
   DateTime? _day;
 
@@ -165,6 +168,12 @@ class _EntriesPageState extends State<EntriesPage> {
                 content: Text(l.yearFileMissing(budget.currentYear)),
                 leading: const Icon(Icons.calendar_month_outlined),
                 actions: [TextButton(onPressed: () => createYearFile(context, budget), child: Text(l.createYearFile(budget.currentYear)))],
+              ),
+            if (budget.year != null && budget.duplicateYears.contains(budget.year) && !_duplicateSeen)
+              MaterialBanner(
+                content: Text(l.duplicateYearFile(budget.year!)),
+                leading: const Icon(Icons.content_copy_outlined),
+                actions: [TextButton(onPressed: () => setState(() => _duplicateSeen = true), child: Text(l.gotIt))],
               ),
             if (budget.freshFileYear != null && budget.file != null)
               MaterialBanner(

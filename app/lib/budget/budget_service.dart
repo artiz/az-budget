@@ -600,12 +600,34 @@ class BudgetService extends ChangeNotifier {
     freshFileYear = newYear;
   }
 
+  /// Years with more than one `Budget <year>.xlsx` in the folder (cloud
+  /// folders allow equal names); the app uses the newest of them.
+  Set<int> duplicateYears = const {};
+
+  /// One file per year. When a year has several (a second file created
+  /// while the cloud's folder list was incomplete), the most recently
+  /// modified one is the real one, then the larger one; the others are
+  /// reported in [duplicateYears] and left alone.
   Future<List<YearFileRef>> _listYearFiles(String uri) async {
     final files = await folder.listFiles(uri);
-    return [
-      for (final f in files)
-        if (budgetFileName.hasMatch(f.name)) YearFileRef(year: int.parse(budgetFileName.firstMatch(f.name)!.group(1)!), entry: f),
-    ]..sort((a, b) => b.year.compareTo(a.year));
+    final byYear = <int, List<FileEntry>>{};
+    for (final f in files) {
+      final m = budgetFileName.firstMatch(f.name);
+      if (m != null) byYear.putIfAbsent(int.parse(m.group(1)!), () => []).add(f);
+    }
+    final duplicates = <int>{};
+    final out = <YearFileRef>[];
+    for (final e in byYear.entries) {
+      final candidates = e.value
+        ..sort((a, b) {
+          final t = (b.lastModified ?? DateTime(0)).compareTo(a.lastModified ?? DateTime(0));
+          return t != 0 ? t : (b.size ?? 0).compareTo(a.size ?? 0);
+        });
+      if (candidates.length > 1) duplicates.add(e.key);
+      out.add(YearFileRef(year: e.key, entry: candidates.first));
+    }
+    duplicateYears = duplicates;
+    return out..sort((a, b) => b.year.compareTo(a.year));
   }
 
   // --- sync -------------------------------------------------------------------------

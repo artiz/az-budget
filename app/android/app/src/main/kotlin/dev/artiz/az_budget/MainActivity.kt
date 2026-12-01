@@ -342,26 +342,64 @@ class MainActivity : FlutterActivity() {
         if (DocumentsContract.isDocumentUri(this, uri)) DocumentsContract.getDocumentId(uri) else DocumentsContract.getTreeDocumentId(uri)
 
     /** The sub-folder at [path] below [folder], created where missing. */
-    private fun ensureFolder(folder: Uri, path: List<String>): Uri {
-        var current = DocumentsContract.buildDocumentUriUsingTree(folder, folderDocId(folder))
-        for (name in path) {
-            val children = DocumentsContract.buildChildDocumentsUriUsingTree(current, DocumentsContract.getDocumentId(current))
-            var found: Uri? = null
-            contentResolver.query(
-                children,
-                arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE),
-                null, null, null,
-            )?.use { c ->
+    /// Folders found or created by [ensureFolder], by tree and path: the
+    /// Drive provider lists a folder's children from its own cache, so a
+    /// folder created a moment ago can be missing from the list, and a
+    /// second lookup would create a second "2026" next to it (Drive allows
+    /// equal names). The remembered folder is used while it still exists.
+    private val folderCache by lazy { getSharedPreferences("folder_cache", MODE_PRIVATE) }
+
+    /// Rows of a folder listing. Cloud providers (Google Drive) answer at
+    /// once with what they have cached and set EXTRA_LOADING while they
+    /// fetch the rest: a list taken then can miss files, even be empty, and
+    /// the app would create a second "Budget 2026.xlsx" or "2026" folder.
+    /// So ask again until the provider is done; if it never is, fail (the
+    /// sync goes offline) instead of reporting an incomplete folder.
+    private fun queryChildren(children: Uri, cols: Array<String>): List<List<String?>> {
+        val deadline = System.currentTimeMillis() + 15_000
+        while (true) {
+            val rows = ArrayList<List<String?>>()
+            var loading = false
+            contentResolver.query(children, cols, null, null, null)?.use { c ->
+                loading = c.extras?.getBoolean(DocumentsContract.EXTRA_LOADING, false) == true
                 while (c.moveToNext()) {
-                    if (c.getString(1) == name && c.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR) {
-                        found = DocumentsContract.buildDocumentUriUsingTree(current, c.getString(0))
-                        break
-                    }
+                    rows.add(List(cols.size) { i -> if (c.isNull(i)) null else c.getString(i) })
                 }
             }
+            if (!loading) return rows
+            if (System.currentTimeMillis() > deadline) throw java.io.IOException("the folder is still loading, try again")
+            Thread.sleep(500)
+        }
+    }
+
+    private fun isFolder(uri: Uri): Boolean = try {
+        contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)?.use { c ->
+            c.moveToFirst() && c.getString(0) == DocumentsContract.Document.MIME_TYPE_DIR
+        } ?: false
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun ensureFolder(folder: Uri, path: List<String>): Uri {
+        var current = DocumentsContract.buildDocumentUriUsingTree(folder, folderDocId(folder))
+        val prefix = StringBuilder(folder.toString())
+        for (name in path) {
+            prefix.append('/').append(name)
+            val key = prefix.toString()
+            val cached = folderCache.getString(key, null)?.let { Uri.parse(it) }
+            if (cached != null && isFolder(cached)) {
+                current = cached
+                continue
+            }
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(current, DocumentsContract.getDocumentId(current))
+            val cols = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME, DocumentsContract.Document.COLUMN_MIME_TYPE)
+            val found: Uri? = queryChildren(children, cols)
+                .firstOrNull { it[1] == name && it[2] == DocumentsContract.Document.MIME_TYPE_DIR }
+                ?.let { DocumentsContract.buildDocumentUriUsingTree(current, it[0]) }
             current = found
                 ?: DocumentsContract.createDocument(contentResolver, current, DocumentsContract.Document.MIME_TYPE_DIR, name)
                 ?: throw IllegalStateException("cannot create folder $name")
+            folderCache.edit().putString(key, current.toString()).apply()
         }
         return current
     }
@@ -377,19 +415,16 @@ class MainActivity : FlutterActivity() {
             DocumentsContract.Document.COLUMN_LAST_MODIFIED,
             DocumentsContract.Document.COLUMN_SIZE,
         )
-        contentResolver.query(children, cols, null, null, null)?.use { c ->
-            while (c.moveToNext()) {
-                val id = c.getString(0)
-                out.add(
-                    mapOf(
-                        "uri" to DocumentsContract.buildDocumentUriUsingTree(tree, id).toString(),
-                        "name" to c.getString(1),
-                        "mimeType" to c.getString(2),
-                        "lastModified" to (if (c.isNull(3)) null else c.getLong(3)),
-                        "size" to (if (c.isNull(4)) null else c.getLong(4)),
-                    ),
-                )
-            }
+        for (row in queryChildren(children, cols)) {
+            out.add(
+                mapOf(
+                    "uri" to DocumentsContract.buildDocumentUriUsingTree(tree, row[0]).toString(),
+                    "name" to row[1],
+                    "mimeType" to row[2],
+                    "lastModified" to row[3]?.toLongOrNull(),
+                    "size" to row[4]?.toLongOrNull(),
+                ),
+            )
         }
         return out
     }
