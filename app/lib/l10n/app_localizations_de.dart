@@ -583,6 +583,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get howToUse => 'So funktioniert die App';
 
   @override
+  String duplicateYearFile(int year) {
+    return 'Budget $year.xlsx liegt zweimal im Ordner. Die App nutzt die zuletzt geänderte; prüfe die andere auf Buchungen, die du brauchst, und entferne sie dann.';
+  }
+
+  @override
   String fileCreatedNotice(int year, String language) {
     return 'Budget $year.xlsx wurde in deinem Ordner angelegt ($language). Kategorien, Plan und Limits änderst du in der Übersicht oder in der Datei.';
   }

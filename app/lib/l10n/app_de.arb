@@ -160,6 +160,7 @@
   "onboardingStep5Text": "Nur für Händler, die die Datei noch nie gesehen hat, und für Screenshots. Alles andere funktioniert offline.",
   "onboardingLater": "Später",
   "howToUse": "So funktioniert die App",
+  "duplicateYearFile": "Budget {year}.xlsx liegt zweimal im Ordner. Die App nutzt die zuletzt geänderte; prüfe die andere auf Buchungen, die du brauchst, und entferne sie dann.",
   "fileCreatedNotice": "Budget {year}.xlsx wurde in deinem Ordner angelegt ({language}). Kategorien, Plan und Limits änderst du in der Übersicht oder in der Datei.",
   "gotIt": "Verstanden",
   "templateLanguage": "Sprache der neuen Datei",
