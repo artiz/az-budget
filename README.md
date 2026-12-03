@@ -158,6 +158,21 @@ the bookings in the file.
    for BYN, ECB via Frankfurter otherwise), the original and the rate in the
    note; without a rate the row waits for its amount. Every amount in the
    review list can be tapped and corrected (the bank's own rate).
+   **Document templates** read known single payment documents on the
+   device, without the model: a George "Transaktion" printout and an ERIP
+   payment check are built in. A template is JSON in the budget folder's
+   `Vorlagen/` (the built-in ones are put there as editable copies): strings
+   that must occur (`match`), and the labels in front of the date, amount,
+   payee and purpose; a field is the rest of its label's line, or the next
+   line. A folder template with the same `id` and at least the built-in
+   `version` replaces it; a new file adds a format. The category comes from
+   `Rules` and the history, the model is asked only for an unknown payee and
+   only with a key (`lib/import/document_templates.dart`):
+   ```json
+   {"id": "my-bank", "version": 1, "match": ["My Bank payment"],
+    "date": {"labels": ["Date"]}, "amount": {"labels": ["Amount"]},
+    "payee": {"labels": ["Payee"]}, "purpose": {"labels": ["Reference"]}}
+   ```
 6. **Overview**: income, expenses with a traffic light against
    `Month limit 1/2` (green, amber from limit 1, red from limit 2; the same
    icon sits in the top bar of the home screen), balance (saldo), per-category actual

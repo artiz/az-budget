@@ -22,6 +22,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../import/document_templates.dart';
 import '../storage/app_settings.dart';
 import '../theme.dart' show LimitLevel;
 import '../storage/folder_access.dart';
@@ -437,6 +438,58 @@ class BudgetService extends ChangeNotifier {
   final Map<int, DateTime> _lastBackup = {};
   static const Duration backupInterval = Duration(minutes: 10);
   static const String backupFolder = '.backup';
+
+  /// Templates of single payment documents, next to `Belege/`.
+  static const String templatesFolder = 'Vorlagen';
+
+  /// The templates the last [loadTemplates] found (built-in ones until then).
+  List<DocumentTemplate> templates = builtInTemplates;
+
+  /// Files in `Vorlagen/` that could not be read as templates (bad JSON, a
+  /// required field missing); they are skipped.
+  List<String> templateErrors = const [];
+
+  /// Templates for the import: the built-in ones, overridden or extended by
+  /// the JSON files in the folder's `Vorlagen/`. The built-in ones are put
+  /// there as editable copies when missing, and refreshed when the app
+  /// brings a newer version. Without a folder, or offline, the built-in ones.
+  Future<List<DocumentTemplate>> loadTemplates() async {
+    final root = settings.folderUri;
+    if (root == null) return templates = builtInTemplates;
+    try {
+      final dir = await folder.ensureFolder(root, const [templatesFolder]);
+      final files = await folder.listFiles(dir);
+      final fromFolder = <DocumentTemplate>[];
+      final errors = <String>[];
+      final byFile = <String, DocumentTemplate>{};
+      for (final f in files) {
+        if (f.isFolder || !f.name.toLowerCase().endsWith('.json')) continue;
+        try {
+          final json = jsonDecode(utf8.decode(await folder.readFile(f.uri)));
+          if (json is! Map<String, Object?>) throw const FormatException('not a JSON object');
+          final t = DocumentTemplate.fromJson(json);
+          fromFolder.add(t);
+          byFile[f.name] = t;
+        } on FormatException catch (e) {
+          errors.add('${f.name}: ${e.message}');
+        }
+      }
+      for (final t in builtInTemplates) {
+        final name = '${t.id}.json';
+        final bytes = Uint8List.fromList(utf8.encode('${t.toPrettyJson()}\n'));
+        final existing = files.where((f) => f.name == name).firstOrNull;
+        if (existing == null) {
+          await folder.createFile(dir, name, 'application/json', bytes);
+        } else if (byFile[name] != null && byFile[name]!.id == t.id && byFile[name]!.version < t.version) {
+          await folder.writeFile(existing.uri, bytes);
+        }
+      }
+      templateErrors = errors;
+      return templates = DocumentTemplate.merge(builtInTemplates, fromFolder);
+    } on FolderAccessException {
+      return templates;
+    }
+  }
 
   /// Read, change and write back a year file, the way a second editor is not
   /// overwritten: the file's modification time is read before and compared

@@ -18,6 +18,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../app.dart';
 import '../budget/receipt_to_entry.dart';
+import '../import/document_templates.dart';
 import '../import/exchange_rates.dart';
 import '../import/openai_client.dart';
 import '../import/pdf_images.dart';
@@ -67,6 +68,7 @@ Future<void> importScreenshot(BuildContext context) async {
   final text = await _withProgress<String?>(context, l.scanning, l.scanningHint, () async {
     final scope = AppScope.of(context);
     await scope.engine.ensureReady();
+    await scope.budget.loadTemplates();
     return _ocrText(shot.path);
   });
   if (text == null || !context.mounted) return;
@@ -135,6 +137,7 @@ Future<void> importPdfFile(BuildContext context, String path, {required String n
   final scope = AppScope.of(context);
   final l = AppLocalizations.of(context);
   final read = await _withProgress<(String, OcrResult)?>(context, l.importRunning, l.importReadingPdf, () async {
+    await scope.budget.loadTemplates();
     final text = await PdfText.extract(path);
     final lines = await PdfText.extractLines(path);
     return (text, lines);
@@ -152,7 +155,9 @@ Future<void> importPdfFile(BuildContext context, String path, {required String n
     await _importText(context, scanned, sourceDescription: name);
     return;
   }
-  if (StatementRows.looksLikeStatement(text)) {
+  // A statement, or a payment document a template knows (before the
+  // receipt parser: a payment check has a merchant and a total too).
+  if (StatementRows.looksLikeStatement(text) || DocumentTemplate.readAny(scope.budget.templates, text) != null) {
     await _importText(context, text, sourceDescription: name);
     return;
   }
@@ -175,6 +180,8 @@ Future<void> receiptFromImageFile(BuildContext context, String path) async {
 /// Shared text (a receipt pasted as text, a booking list): the model.
 Future<void> importSharedText(BuildContext context, String text) async {
   final l = AppLocalizations.of(context);
+  await AppScope.of(context).budget.loadTemplates();
+  if (!context.mounted) return;
   await _importText(context, text, sourceDescription: l.sourceShared);
 }
 
@@ -184,19 +191,21 @@ Future<void> _importText(BuildContext context, String text, {required String sou
   final key = scope.settings.openAiApiKey;
   final budget = scope.budget;
   final hasKey = key != null && key.isNotEmpty;
-  if (!hasKey && !StatementRows.looksLikeStatement(text)) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.openAiKeyMissing)));
-    return;
-  }
-  // Rows of a statement are read without the model; it only names the
-  // categories the file cannot, so the import works without a key too.
+  // Rows of a statement and documents a template knows are read without the
+  // model; it only names the categories the file cannot, so the import
+  // works without a key too.
   final importer = StatementImporter(
     client: hasKey ? OpenAiClient(apiKey: key, model: scope.settings.openAiModel) : null,
     categories: budget.categories,
     existing: budget.entries,
     rules: budget.file?.rules ?? const [],
     homeCurrency: currencyCodeFor(scope.settings.currencySymbol),
+    templates: budget.templates,
   );
+  if (!hasKey && !importer.readsWithoutModel(text)) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.openAiKeyMissing)));
+    return;
+  }
   final hint = ValueNotifier<String>(l.importLlmHint(scope.settings.openAiModel));
   final result = await _withProgress<StatementImportResult?>(
     context,
