@@ -665,5 +665,6 @@
     }
   },
   "templateDelete": "Delete template",
-  "templateDeleted": "Template deleted"
+  "templateDeleted": "Template deleted",
+  "appVersion": "Version"
 }

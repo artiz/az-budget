@@ -248,5 +248,6 @@
   "templateSaved": "Шаблон сохранён: {name}",
   "templateReadBy": "Прочитано шаблоном {name}",
   "templateDelete": "Удалить шаблон",
-  "templateDeleted": "Шаблон удалён"
+  "templateDeleted": "Шаблон удалён",
+  "appVersion": "Версия"
 }

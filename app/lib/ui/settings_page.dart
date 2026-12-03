@@ -6,6 +6,7 @@ import '../budget/budget_service.dart';
 import '../l10n/app_localizations.dart';
 import '../ocr/engine_controller.dart';
 import '../storage/app_settings.dart';
+import '../storage/app_version.dart';
 import 'categories_page.dart';
 import 'entry_actions.dart';
 import 'onboarding_page.dart';
@@ -218,6 +219,7 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const OnboardingPage(fromSettings: true))),
               ),
               ListTile(leading: const Icon(Icons.info_outline), title: Text(l.appTitle), subtitle: Text(l.aboutText)),
+              const AppVersionTile(),
             ],
           );
         },
@@ -332,5 +334,23 @@ class SettingsPage extends StatelessWidget {
       ),
     );
     if (value != null) await onSave(value);
+  }
+}
+
+/// The installed version (Settings → About), so a bug report can name it.
+class AppVersionTile extends StatelessWidget {
+  const AppVersionTile({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return FutureBuilder<String?>(
+      future: AppVersion.load(),
+      builder: (context, snap) {
+        final v = snap.data;
+        if (v == null) return const SizedBox.shrink();
+        return ListTile(leading: const Icon(Icons.tag), title: Text(l.appVersion), subtitle: Text(v));
+      },
+    );
   }
 }
