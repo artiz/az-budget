@@ -121,7 +121,8 @@ class DocumentTemplate {
         final line = lines[i];
         final m = start.firstMatch(line);
         if (m == null) continue;
-        final rest = line.substring(m.end).replaceFirst(RegExp(r'^[\s:：\-–]+'), '').trim();
+        // A separator after the label (": ", " - "), not the minus of "-850,00".
+        final rest = line.substring(m.end).replaceFirst(RegExp(r'^(?:[\s:：]|[-–](?!\s*\d))+'), '').trim();
         if (rest.isNotEmpty) return rest;
         if (i + 1 < lines.length) return lines[i + 1];
       }
@@ -169,6 +170,15 @@ class DocumentTemplate {
   /// followed by a currency counts (no labels: dates and references are
   /// numbers too).
   static (double, String?)? parseAmount(String s, {bool needCurrency = false}) {
+    final a = _firstAmount(s, needCurrency: needCurrency);
+    return a == null ? null : (a.$1, a.$2);
+  }
+
+  /// Whether the amount [parseAmount] finds in [s] is printed with a sign
+  /// ("-79,00", "+2.345,67"), not bare as on a payment check.
+  static bool amountShowsSign(String s, {bool needCurrency = false}) => _firstAmount(s, needCurrency: needCurrency)?.$3 ?? false;
+
+  static (double, String?, bool)? _firstAmount(String s, {required bool needCurrency}) {
     for (final m in _amountRe.allMatches(s)) {
       final cur = m.group(3);
       if (needCurrency && cur == null) continue;
@@ -183,7 +193,7 @@ class DocumentTemplate {
       final v = double.tryParse(digits);
       if (v == null) continue;
       final negative = m.group(1)!.isNotEmpty && m.group(1) != '+';
-      return (negative ? -v : v, cur == '€' ? 'EUR' : cur);
+      return (negative ? -v : v, cur == '€' ? 'EUR' : cur, m.group(1)!.isNotEmpty);
     }
     return null;
   }

@@ -240,5 +240,13 @@
   "monthlyAverage": "Ø Monat",
   "tilePinned": "An Schnellbuchungen angeheftet (lange drücken zum Lösen)",
   "tileUnpinned": "Gelöst",
-  "currentMonth": "Aktueller Monat"
+  "currentMonth": "Aktueller Monat",
+  "templateLearnTitle": "Format merken?",
+  "templateLearnBody": "Weitere Belege wie dieser werden am Handy gelesen, ohne OpenAI. Die Vorlage „{name}“ liegt in Vorlagen/ und lässt sich dort ändern oder löschen.",
+  "templateLearnSave": "Merken",
+  "templateLearnSkip": "Nein",
+  "templateSaved": "Vorlage gespeichert: {name}",
+  "templateReadBy": "Gelesen mit der Vorlage {name}",
+  "templateDelete": "Vorlage löschen",
+  "templateDeleted": "Vorlage gelöscht"
 }

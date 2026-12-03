@@ -870,4 +870,34 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get currentMonth => 'Aktueller Monat';
+
+  @override
+  String get templateLearnTitle => 'Format merken?';
+
+  @override
+  String templateLearnBody(String name) {
+    return 'Weitere Belege wie dieser werden am Handy gelesen, ohne OpenAI. Die Vorlage „$name“ liegt in Vorlagen/ und lässt sich dort ändern oder löschen.';
+  }
+
+  @override
+  String get templateLearnSave => 'Merken';
+
+  @override
+  String get templateLearnSkip => 'Nein';
+
+  @override
+  String templateSaved(String name) {
+    return 'Vorlage gespeichert: $name';
+  }
+
+  @override
+  String templateReadBy(String name) {
+    return 'Gelesen mit der Vorlage $name';
+  }
+
+  @override
+  String get templateDelete => 'Vorlage löschen';
+
+  @override
+  String get templateDeleted => 'Vorlage gelöscht';
 }

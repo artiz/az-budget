@@ -9,6 +9,7 @@ library;
 import '../budget/budget_file.dart';
 import '../budget/entry_suggest.dart';
 import 'document_templates.dart';
+import 'template_learner.dart';
 import 'exchange_rates.dart';
 import 'openai_client.dart';
 import 'statement_rows.dart';
@@ -75,10 +76,18 @@ class ProposedEntry {
 }
 
 class StatementImportResult {
-  const StatementImportResult({required this.proposals, required this.sourceDescription, this.notes = ''});
+  const StatementImportResult({required this.proposals, required this.sourceDescription, this.notes = '', this.learnFrom, this.templateId});
   final List<ProposedEntry> proposals;
   final String sourceDescription;
   final String notes;
+
+  /// The text of a single payment document the model read and no template
+  /// knows: once the owner confirms its row, a template can be learned from
+  /// it (TemplateLearner). Null for statements and template reads.
+  final String? learnFrom;
+
+  /// The template that read the document, when one did.
+  final String? templateId;
 }
 
 class StatementImporter {
@@ -105,7 +114,15 @@ class StatementImporter {
 
   /// The text is a known single payment document or a statement with rows:
   /// both are read without the model (it only names unknown categories).
-  bool readsWithoutModel(String text) => DocumentTemplate.readAny(templates, text) != null || StatementRows.looksLikeStatement(text);
+  bool readsWithoutModel(String text) => _readTemplate(text) != null || StatementRows.looksLikeStatement(text);
+
+  /// A template's booking from [text]. Learned templates are left out for
+  /// a statement: they were learned from one payment and may share its
+  /// labels.
+  TemplateBooking? _readTemplate(String text) {
+    final statement = StatementRows.looksLikeStatement(text);
+    return DocumentTemplate.readAny(templates.where((t) => !statement || !TemplateLearner.isLearned(t)), text);
+  }
   final ExchangeRates _rates;
 
   /// Null when no API key is set: rows are still read, unknown categories
@@ -220,7 +237,7 @@ class StatementImporter {
     var body = text.trim();
     if (body.isEmpty) throw OpenAiException('no text to import');
     // A known single payment document (George "Transaktion", a payment check).
-    final single = DocumentTemplate.readAny(templates, body);
+    final single = _readTemplate(body);
     if (single != null) return _importSingle(single, sourceDescription: sourceDescription, onProgress: onProgress);
     if (StatementRows.looksLikeStatement(body)) {
       return _importRows(body, sourceDescription: sourceDescription, onProgress: onProgress);
@@ -246,10 +263,15 @@ class StatementImporter {
       if (n.isNotEmpty) notes.add(n);
     }
     onProgress?.call(chunks.length, chunks.length);
-    final result = parseResponse({'rows': rows, 'notes': notes.join(' ')}, sourceDescription: sourceDescription);
+    var result = parseResponse({'rows': rows, 'notes': notes.join(' ')}, sourceDescription: sourceDescription);
     if (result.proposals.any((p) => p.foreignCurrency != null)) {
       await convertForeign(result.proposals);
       markDuplicates(result.proposals, existing);
+    }
+    // One payment in a short document of a format no template claims (a
+    // known format whose field OCR lost is not learned again).
+    if (result.proposals.length == 1 && result.proposals.single.skipReason == null && body.length <= TemplateLearner.maxChars && !templates.any((t) => t.matches(body))) {
+      result = StatementImportResult(proposals: result.proposals, sourceDescription: result.sourceDescription, notes: result.notes, learnFrom: body);
     }
     return result;
   }
@@ -306,7 +328,7 @@ class StatementImporter {
     final proposals = [proposal];
     await convertForeign(proposals);
     markDuplicates(proposals, existing);
-    return StatementImportResult(proposals: proposals, sourceDescription: sourceDescription, notes: notes);
+    return StatementImportResult(proposals: proposals, sourceDescription: sourceDescription, notes: notes, templateId: b.templateId);
   }
 
   /// Bookings in another currency get the official rate of their day

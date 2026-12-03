@@ -491,6 +491,38 @@ class BudgetService extends ChangeNotifier {
     }
   }
 
+  /// Puts [template] into `Vorlagen/` as `<id>.json` (replacing a file of
+  /// that name) and uses it from now on.
+  Future<void> saveTemplate(DocumentTemplate template) async {
+    final root = settings.folderUri;
+    if (root == null) throw StateError('no budget folder');
+    final dir = await folder.ensureFolder(root, const [templatesFolder]);
+    final name = '${template.id}.json';
+    final bytes = Uint8List.fromList(utf8.encode('${template.toPrettyJson()}\n'));
+    final existing = (await folder.listFiles(dir)).where((f) => f.name == name).firstOrNull;
+    if (existing != null) {
+      await folder.writeFile(existing.uri, bytes);
+    } else {
+      await folder.createFile(dir, name, 'application/json', bytes);
+    }
+    // Ahead of the others, like any template only the folder has.
+    templates = [template, ...templates.where((t) => t.id != template.id)];
+    notifyListeners();
+  }
+
+  /// Removes the template [id] from `Vorlagen/` (a learned one that read a
+  /// document wrong).
+  Future<void> deleteTemplate(String id) async {
+    final root = settings.folderUri;
+    if (root == null) return;
+    final dir = await folder.ensureFolder(root, const [templatesFolder]);
+    for (final f in await folder.listFiles(dir)) {
+      if (f.name == '$id.json') await folder.deleteFile(f.uri);
+    }
+    templates = templates.where((t) => t.id != id).toList();
+    notifyListeners();
+  }
+
   /// Read, change and write back a year file, the way a second editor is not
   /// overwritten: the file's modification time is read before and compared
   /// right before the write; a change in between (the laptop saved) throws

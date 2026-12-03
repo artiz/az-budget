@@ -867,4 +867,34 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get currentMonth => 'Текущий месяц';
+
+  @override
+  String get templateLearnTitle => 'Запомнить формат?';
+
+  @override
+  String templateLearnBody(String name) {
+    return 'Такие документы дальше будут читаться на телефоне, без OpenAI. Шаблон «$name» лежит в папке Vorlagen/, там его можно изменить или удалить.';
+  }
+
+  @override
+  String get templateLearnSave => 'Запомнить';
+
+  @override
+  String get templateLearnSkip => 'Нет';
+
+  @override
+  String templateSaved(String name) {
+    return 'Шаблон сохранён: $name';
+  }
+
+  @override
+  String templateReadBy(String name) {
+    return 'Прочитано шаблоном $name';
+  }
+
+  @override
+  String get templateDelete => 'Удалить шаблон';
+
+  @override
+  String get templateDeleted => 'Шаблон удалён';
 }

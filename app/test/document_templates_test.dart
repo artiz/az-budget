@@ -134,6 +134,13 @@ Gedruckt am: 03.12.2026  Diese Transaktion wurde gebucht.
     expect((b.payee, b.amount, b.date, b.purpose), ('Muster Fitness GmbH', -79.0, DateTime(2026, 12, 3), 'Einzug fuer Muster Kids Club'));
   });
 
+  test('a labelled amount keeps its minus; a dash after the label is a separator', () {
+    const t = DocumentTemplate(id: 'x', name: 'x', match: ['Betrag'], date: TemplateField(labels: ['Datum']), amount: TemplateField(labels: ['Betrag']), payee: TemplateField(labels: ['An']));
+    expect(t.read('Betrag  -850,00 EUR\nDatum - 01.12.2026\nAn - Muster GmbH')?.amount, -850.0);
+    expect(t.read('Betrag: −12,50 EUR\nDatum: 01.12.2026\nAn: Muster GmbH')?.amount, -12.5);
+    expect(t.read('Betrag  850,00 EUR\nDatum  01.12.2026\nAn  Muster GmbH')?.payee, 'Muster GmbH');
+  });
+
   test('a label is a whole word: Geschäftspartner and Partnername are not Partner', () {
     final b = george.read('''
 Geschäftspartner Adresse  Musterstraße 1, Wien

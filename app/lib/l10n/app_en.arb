@@ -633,5 +633,34 @@
   "monthlyAverage": "Ø month",
   "tilePinned": "Pinned to quick entries (long-press to unpin)",
   "tileUnpinned": "Unpinned",
-  "currentMonth": "Current month"
+  "currentMonth": "Current month",
+  "templateLearnTitle": "Remember this format?",
+  "templateLearnBody": "More documents like this one will be read on the phone, without OpenAI. The template “{name}” is saved in Vorlagen/, where you can change or delete it.",
+  "@templateLearnBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateLearnSave": "Remember",
+  "templateLearnSkip": "No",
+  "templateSaved": "Template saved: {name}",
+  "@templateSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateReadBy": "Read with the template {name}",
+  "@templateReadBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "templateDelete": "Delete template",
+  "templateDeleted": "Template deleted"
 }

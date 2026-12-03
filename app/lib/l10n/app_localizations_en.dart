@@ -866,4 +866,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get currentMonth => 'Current month';
+
+  @override
+  String get templateLearnTitle => 'Remember this format?';
+
+  @override
+  String templateLearnBody(String name) {
+    return 'More documents like this one will be read on the phone, without OpenAI. The template “$name” is saved in Vorlagen/, where you can change or delete it.';
+  }
+
+  @override
+  String get templateLearnSave => 'Remember';
+
+  @override
+  String get templateLearnSkip => 'No';
+
+  @override
+  String templateSaved(String name) {
+    return 'Template saved: $name';
+  }
+
+  @override
+  String templateReadBy(String name) {
+    return 'Read with the template $name';
+  }
+
+  @override
+  String get templateDelete => 'Delete template';
+
+  @override
+  String get templateDeleted => 'Template deleted';
 }

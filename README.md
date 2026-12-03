@@ -173,6 +173,16 @@ the bookings in the file.
     "date": {"labels": ["Date"]}, "amount": {"labels": ["Amount"]},
     "payee": {"labels": ["Payee"]}, "purpose": {"labels": ["Reference"]}}
    ```
+   **Learned templates**: when the model read a single payment document of
+   a format no template knows, the app offers to remember the format after
+   the import ("Remember this format?"). The template is built on the device
+   from the row as imported (the labels in front of its date, amount and
+   description, and a fixed sentence of the printout), and only offered when
+   it reads the same document back to exactly those values; the text is not
+   sent anywhere for this. It is saved as `Vorlagen/learned-….json`. Learned
+   templates are never applied to a statement; correcting the amount of a
+   row one of them read offers to delete it
+   (`lib/import/template_learner.dart`).
 6. **Overview**: income, expenses with a traffic light against
    `Month limit 1/2` (green, amber from limit 1, red from limit 2; the same
    icon sits in the top bar of the home screen), balance (saldo), per-category actual

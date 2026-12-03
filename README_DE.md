@@ -187,6 +187,17 @@ Datei.
     "date": {"labels": ["Datum"]}, "amount": {"labels": ["Betrag"]},
     "payee": {"labels": ["Empfänger"]}, "purpose": {"labels": ["Zweck"]}}
    ```
+   **Gelernte Vorlagen**: Hat das Modell einen einzelnen Zahlungsbeleg eines
+   Formats gelesen, das keine Vorlage kennt, bietet die App nach dem Import an,
+   das Format zu merken („Format merken?“). Die Vorlage entsteht auf dem Gerät
+   aus der Zeile, wie sie übernommen wurde (die Beschriftungen vor Datum,
+   Betrag und Beschreibung und ein fester Satz des Ausdrucks), und wird nur
+   angeboten, wenn sie denselben Beleg genau zu diesen Werten zurückliest; der
+   Text wird dafür nirgends hingeschickt. Sie liegt als
+   `Vorlagen/learned-….json` im Ordner. Gelernte Vorlagen werden nie auf einen
+   Kontoauszug angewendet; wird der Betrag einer Zeile korrigiert, die eine
+   davon gelesen hat, bietet die App an, sie zu löschen
+   (`lib/import/template_learner.dart`).
 6. **Übersicht**: Einnahmen, Ausgaben mit Ampel gegen `Monatslimit 1/2` (grün,
    gelb ab Limit 1, rot ab Limit 2; dasselbe Symbol sitzt oben im
    Startbildschirm), Saldo, Ist gegen Plan je Kategorie mit einem Stift zum

@@ -240,5 +240,13 @@
   "monthlyAverage": "Ø в месяц",
   "tilePinned": "Закреплено в быстрых записях (долгое нажатие открепляет)",
   "tileUnpinned": "Откреплено",
-  "currentMonth": "Текущий месяц"
+  "currentMonth": "Текущий месяц",
+  "templateLearnTitle": "Запомнить формат?",
+  "templateLearnBody": "Такие документы дальше будут читаться на телефоне, без OpenAI. Шаблон «{name}» лежит в папке Vorlagen/, там его можно изменить или удалить.",
+  "templateLearnSave": "Запомнить",
+  "templateLearnSkip": "Нет",
+  "templateSaved": "Шаблон сохранён: {name}",
+  "templateReadBy": "Прочитано шаблоном {name}",
+  "templateDelete": "Удалить шаблон",
+  "templateDeleted": "Шаблон удалён"
 }

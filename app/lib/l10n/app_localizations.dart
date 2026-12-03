@@ -1545,6 +1545,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Current month'**
   String get currentMonth;
+
+  /// No description provided for @templateLearnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember this format?'**
+  String get templateLearnTitle;
+
+  /// No description provided for @templateLearnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'More documents like this one will be read on the phone, without OpenAI. The template “{name}” is saved in Vorlagen/, where you can change or delete it.'**
+  String templateLearnBody(String name);
+
+  /// No description provided for @templateLearnSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember'**
+  String get templateLearnSave;
+
+  /// No description provided for @templateLearnSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get templateLearnSkip;
+
+  /// No description provided for @templateSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Template saved: {name}'**
+  String templateSaved(String name);
+
+  /// No description provided for @templateReadBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Read with the template {name}'**
+  String templateReadBy(String name);
+
+  /// No description provided for @templateDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete template'**
+  String get templateDelete;
+
+  /// No description provided for @templateDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Template deleted'**
+  String get templateDeleted;
 }
 
 class _AppLocalizationsDelegate
