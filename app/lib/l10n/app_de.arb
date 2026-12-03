@@ -242,7 +242,7 @@
   "tileUnpinned": "Gelöst",
   "currentMonth": "Aktueller Monat",
   "templateLearnTitle": "Format merken?",
-  "templateLearnBody": "Weitere Belege wie dieser werden am Handy gelesen, ohne OpenAI. Die Vorlage „{name}“ liegt in Vorlagen/ und lässt sich dort ändern oder löschen.",
+  "templateLearnBody": "Weitere Belege wie dieser werden am Handy gelesen, ohne OpenAI. Die Vorlage „{name}“ liegt in {folder}/ und lässt sich dort ändern oder löschen.",
   "templateLearnSave": "Merken",
   "templateLearnSkip": "Nein",
   "templateSaved": "Vorlage gespeichert: {name}",

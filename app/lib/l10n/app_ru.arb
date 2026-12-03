@@ -242,7 +242,7 @@
   "tileUnpinned": "Откреплено",
   "currentMonth": "Текущий месяц",
   "templateLearnTitle": "Запомнить формат?",
-  "templateLearnBody": "Такие документы дальше будут читаться на телефоне, без OpenAI. Шаблон «{name}» лежит в папке Vorlagen/, там его можно изменить или удалить.",
+  "templateLearnBody": "Такие документы дальше будут читаться на телефоне, без OpenAI. Шаблон «{name}» лежит в папке {folder}/, там его можно изменить или удалить.",
   "templateLearnSave": "Запомнить",
   "templateLearnSkip": "Нет",
   "templateSaved": "Шаблон сохранён: {name}",

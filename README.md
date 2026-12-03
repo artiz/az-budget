@@ -161,7 +161,7 @@ the bookings in the file.
    **Document templates** read known single payment documents on the
    device, without the model: a George "Transaktion" printout and an ERIP
    payment check are built in. A template is JSON in the budget folder's
-   `Vorlagen/` (the built-in ones are put there as editable copies): strings
+   `Vorlagen/` (`Templates/`, `Шаблоны/` for an English or Russian file; the built-in ones are put there as editable copies): strings
    that must occur (`match`), and the labels in front of the date, amount,
    payee and purpose; a field is the rest of its label's line, or the next
    line. A folder template with the same `id` and at least the built-in
@@ -179,7 +179,7 @@ the bookings in the file.
    from the row as imported (the labels in front of its date, amount and
    description, and a fixed sentence of the printout), and only offered when
    it reads the same document back to exactly those values; the text is not
-   sent anywhere for this. It is saved as `Vorlagen/learned-….json`. Learned
+   sent anywhere for this. It is saved as `learned-….json` in that folder. Learned
    templates are never applied to a statement; correcting the amount of a
    row one of them read offers to delete it
    (`lib/import/template_learner.dart`).

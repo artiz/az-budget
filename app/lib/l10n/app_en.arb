@@ -635,10 +635,13 @@
   "tileUnpinned": "Unpinned",
   "currentMonth": "Current month",
   "templateLearnTitle": "Remember this format?",
-  "templateLearnBody": "More documents like this one will be read on the phone, without OpenAI. The template “{name}” is saved in Vorlagen/, where you can change or delete it.",
+  "templateLearnBody": "More documents like this one will be read on the phone, without OpenAI. The template “{name}” is saved in {folder}/, where you can change or delete it.",
   "@templateLearnBody": {
     "placeholders": {
       "name": {
+        "type": "String"
+      },
+      "folder": {
         "type": "String"
       }
     }

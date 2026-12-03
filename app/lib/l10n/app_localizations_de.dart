@@ -875,8 +875,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get templateLearnTitle => 'Format merken?';
 
   @override
-  String templateLearnBody(String name) {
-    return 'Weitere Belege wie dieser werden am Handy gelesen, ohne OpenAI. Die Vorlage „$name“ liegt in Vorlagen/ und lässt sich dort ändern oder löschen.';
+  String templateLearnBody(String name, String folder) {
+    return 'Weitere Belege wie dieser werden am Handy gelesen, ohne OpenAI. Die Vorlage „$name“ liegt in $folder/ und lässt sich dort ändern oder löschen.';
   }
 
   @override

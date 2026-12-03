@@ -872,8 +872,8 @@ class AppLocalizationsRu extends AppLocalizations {
   String get templateLearnTitle => 'Запомнить формат?';
 
   @override
-  String templateLearnBody(String name) {
-    return 'Такие документы дальше будут читаться на телефоне, без OpenAI. Шаблон «$name» лежит в папке Vorlagen/, там его можно изменить или удалить.';
+  String templateLearnBody(String name, String folder) {
+    return 'Такие документы дальше будут читаться на телефоне, без OpenAI. Шаблон «$name» лежит в папке $folder/, там его можно изменить или удалить.';
   }
 
   @override

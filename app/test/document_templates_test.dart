@@ -238,7 +238,7 @@ Diese Transaktion wurde gebucht.
     });
   });
 
-  group('Vorlagen folder', () {
+  group('templates folder', () {
     test('built-in templates are put there, folder templates are read, broken files skipped', () async {
       SharedPreferences.setMockInitialValues({});
       final settings = await AppSettings.load();
@@ -249,7 +249,7 @@ Diese Transaktion wurde gebucht.
 
       var templates = await budget.loadTemplates();
       expect(templates.map((t) => t.id), containsAll(builtInTemplates.map((t) => t.id)));
-      final dir = await folder.ensureFolder('tree', const ['Vorlagen']);
+      final dir = await folder.ensureFolder('tree', [budget.templatesFolder]);
       final names = (await folder.listFiles(dir)).map((f) => f.name).toSet();
       expect(names, {for (final t in builtInTemplates) '${t.id}.json'}, reason: 'editable copies in the folder');
 

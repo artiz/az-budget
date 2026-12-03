@@ -871,8 +871,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get templateLearnTitle => 'Remember this format?';
 
   @override
-  String templateLearnBody(String name) {
-    return 'More documents like this one will be read on the phone, without OpenAI. The template “$name” is saved in Vorlagen/, where you can change or delete it.';
+  String templateLearnBody(String name, String folder) {
+    return 'More documents like this one will be read on the phone, without OpenAI. The template “$name” is saved in $folder/, where you can change or delete it.';
   }
 
   @override

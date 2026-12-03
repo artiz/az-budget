@@ -181,7 +181,7 @@ void main() {
     });
   });
 
-  group('Vorlagen folder and review', () {
+  group('templates folder and review', () {
     late Directory tmp;
     late FakeFolder folder;
     late AppSettings settings;
@@ -196,7 +196,7 @@ void main() {
       budget = BudgetService(folder: folder, settings: settings, queueDir: tmp, clock: () => DateTime(2026, 12, 3));
     }
 
-    Future<Set<String>> templateFiles() async => (await folder.listFiles(await folder.ensureFolder('tree', const ['Vorlagen']))).map((f) => f.name).toSet();
+    Future<Set<String>> templateFiles() async => (await folder.listFiles(await folder.ensureFolder('tree', [budget.templatesFolder]))).map((f) => f.name).toSet();
 
     test('saved as a file, used first, read back, deleted', () async {
       await setUpBudget();
@@ -213,6 +213,26 @@ void main() {
       await budget.deleteTemplate(t.id);
       expect(await templateFiles(), isNot(contains('${t.id}.json')));
       expect(budget.templates.map((x) => x.id), isNot(contains(t.id)));
+      tmp.deleteSync(recursive: true);
+    });
+
+    test('the folder is named in the file\'s language; another language\'s folder is still read', () async {
+      await setUpBudget();
+      await settings.setLocaleCode('ru');
+      expect(budget.templatesFolder, 'Шаблоны', reason: 'no file yet: the app language');
+      await budget.sync();
+      expect(budget.file!.language, 'de');
+      expect(budget.templatesFolder, 'Vorlagen', reason: 'a German file: Vorlagen/, whatever the app language');
+
+      // A template learned while the year's file was English.
+      final t = TemplateLearner.learn(transfer(), confirmed())!;
+      final english = await folder.ensureFolder('tree', const ['Templates']);
+      await folder.createFile(english, '${t.id}.json', 'application/json', utf8.encode(t.toPrettyJson()));
+      final loaded = await budget.loadTemplates();
+      expect(loaded.first.id, t.id);
+      expect(await templateFiles(), isNot(contains('${t.id}.json')), reason: 'read where it is, not copied');
+      await budget.deleteTemplate(t.id);
+      expect((await folder.listFiles(english)).map((f) => f.name), isNot(contains('${t.id}.json')));
       tmp.deleteSync(recursive: true);
     });
 

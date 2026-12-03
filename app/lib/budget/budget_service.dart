@@ -439,40 +439,62 @@ class BudgetService extends ChangeNotifier {
   static const Duration backupInterval = Duration(minutes: 10);
   static const String backupFolder = '.backup';
 
-  /// Templates of single payment documents, next to `Belege/`.
-  static const String templatesFolder = 'Vorlagen';
+  /// Folder of the templates of single payment documents, next to
+  /// `Belege/`, in the file's language: `Vorlagen/`, `Templates/`,
+  /// `Шаблоны/`.
+  String get templatesFolder => BudgetLabels.templatesFolder[file?.language ?? templateLanguageCode] ?? BudgetLabels.templatesFolder['de']!;
+
+  /// The template folders of the other languages that exist (a file whose
+  /// language changed with a new year): read, never written.
+  Future<List<String>> _otherTemplateFolders(String root) async {
+    final names = BudgetLabels.templatesFolder.values.where((n) => n != templatesFolder).toSet();
+    return [
+      for (final f in await folder.listFiles(root))
+        if (f.isFolder && names.contains(f.name)) f.uri,
+    ];
+  }
 
   /// The templates the last [loadTemplates] found (built-in ones until then).
   List<DocumentTemplate> templates = builtInTemplates;
 
-  /// Files in `Vorlagen/` that could not be read as templates (bad JSON, a
-  /// required field missing); they are skipped.
+  /// Files in [templatesFolder] that could not be read as templates (bad
+  /// JSON, a required field missing); they are skipped.
   List<String> templateErrors = const [];
 
   /// Templates for the import: the built-in ones, overridden or extended by
-  /// the JSON files in the folder's `Vorlagen/`. The built-in ones are put
-  /// there as editable copies when missing, and refreshed when the app
-  /// brings a newer version. Without a folder, or offline, the built-in ones.
+  /// the JSON files in [templatesFolder]. The built-in ones are put there as
+  /// editable copies when missing, and refreshed when the app brings a newer
+  /// version. Without a folder, or offline, the built-in ones.
   Future<List<DocumentTemplate>> loadTemplates() async {
     final root = settings.folderUri;
     if (root == null) return templates = builtInTemplates;
     try {
-      final dir = await folder.ensureFolder(root, const [templatesFolder]);
+      final dir = await folder.ensureFolder(root, [templatesFolder]);
       final files = await folder.listFiles(dir);
       final fromFolder = <DocumentTemplate>[];
       final errors = <String>[];
       final byFile = <String, DocumentTemplate>{};
-      for (final f in files) {
-        if (f.isFolder || !f.name.toLowerCase().endsWith('.json')) continue;
+      Future<void> read(FileEntry f, {required bool own}) async {
+        if (f.isFolder || !f.name.toLowerCase().endsWith('.json')) return;
         try {
           final json = jsonDecode(utf8.decode(await folder.readFile(f.uri)));
           if (json is! Map<String, Object?>) throw const FormatException('not a JSON object');
           final t = DocumentTemplate.fromJson(json);
           fromFolder.add(t);
-          byFile[f.name] = t;
+          if (own) byFile[f.name] = t;
         } on FormatException catch (e) {
           errors.add('${f.name}: ${e.message}');
         }
+      }
+
+      // Another language's folder first: the file's own one wins.
+      for (final other in await _otherTemplateFolders(root)) {
+        for (final f in await folder.listFiles(other)) {
+          await read(f, own: false);
+        }
+      }
+      for (final f in files) {
+        await read(f, own: true);
       }
       for (final t in builtInTemplates) {
         final name = '${t.id}.json';
@@ -491,12 +513,12 @@ class BudgetService extends ChangeNotifier {
     }
   }
 
-  /// Puts [template] into `Vorlagen/` as `<id>.json` (replacing a file of
-  /// that name) and uses it from now on.
+  /// Puts [template] into [templatesFolder] as `<id>.json` (replacing a file
+  /// of that name) and uses it from now on.
   Future<void> saveTemplate(DocumentTemplate template) async {
     final root = settings.folderUri;
     if (root == null) throw StateError('no budget folder');
-    final dir = await folder.ensureFolder(root, const [templatesFolder]);
+    final dir = await folder.ensureFolder(root, [templatesFolder]);
     final name = '${template.id}.json';
     final bytes = Uint8List.fromList(utf8.encode('${template.toPrettyJson()}\n'));
     final existing = (await folder.listFiles(dir)).where((f) => f.name == name).firstOrNull;
@@ -510,14 +532,16 @@ class BudgetService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Removes the template [id] from `Vorlagen/` (a learned one that read a
-  /// document wrong).
+  /// Removes the template [id] (a learned one that read a document wrong)
+  /// from [templatesFolder] and the other languages' folders.
   Future<void> deleteTemplate(String id) async {
     final root = settings.folderUri;
     if (root == null) return;
-    final dir = await folder.ensureFolder(root, const [templatesFolder]);
-    for (final f in await folder.listFiles(dir)) {
-      if (f.name == '$id.json') await folder.deleteFile(f.uri);
+    final dirs = [await folder.ensureFolder(root, [templatesFolder]), ...await _otherTemplateFolders(root)];
+    for (final dir in dirs) {
+      for (final f in await folder.listFiles(dir)) {
+        if (f.name == '$id.json') await folder.deleteFile(f.uri);
+      }
     }
     templates = templates.where((t) => t.id != id).toList();
     notifyListeners();

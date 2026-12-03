@@ -173,7 +173,7 @@ Datei.
    antippen und korrigieren (der Kurs der eigenen Bank).
    **Dokumentvorlagen** lesen bekannte einzelne Zahlungsbelege auf dem Gerät,
    ohne Modell: ein George-„Transaktion“-Ausdruck und ein ERIP-Zahlungsbeleg
-   sind eingebaut. Eine Vorlage ist JSON in `Vorlagen/` im Budget-Ordner (die
+   sind eingebaut. Eine Vorlage ist JSON in `Vorlagen/` im Budget-Ordner (`Templates/`, `Шаблоны/` bei einer englischen oder russischen Datei; die
    eingebauten legt die App dort als bearbeitbare Kopien ab): Texte, die
    vorkommen müssen (`match`), und die Beschriftungen vor Datum, Betrag,
    Empfänger und Zweck; ein Feld ist der Rest der Zeile seiner Beschriftung
@@ -194,7 +194,7 @@ Datei.
    Betrag und Beschreibung und ein fester Satz des Ausdrucks), und wird nur
    angeboten, wenn sie denselben Beleg genau zu diesen Werten zurückliest; der
    Text wird dafür nirgends hingeschickt. Sie liegt als
-   `Vorlagen/learned-….json` im Ordner. Gelernte Vorlagen werden nie auf einen
+   `learned-….json` in diesem Ordner. Gelernte Vorlagen werden nie auf einen
    Kontoauszug angewendet; wird der Betrag einer Zeile korrigiert, die eine
    davon gelesen hat, bietet die App an, sie zu löschen
    (`lib/import/template_learner.dart`).

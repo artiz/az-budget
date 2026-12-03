@@ -84,7 +84,7 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(l.templateLearnTitle),
-        content: Text(l.templateLearnBody(t.name)),
+        content: Text(l.templateLearnBody(t.name, AppScope.of(context).budget.templatesFolder)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.templateLearnSkip)),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.templateLearnSave)),

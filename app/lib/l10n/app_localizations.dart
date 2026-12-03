@@ -1555,8 +1555,8 @@ abstract class AppLocalizations {
   /// No description provided for @templateLearnBody.
   ///
   /// In en, this message translates to:
-  /// **'More documents like this one will be read on the phone, without OpenAI. The template “{name}” is saved in Vorlagen/, where you can change or delete it.'**
-  String templateLearnBody(String name);
+  /// **'More documents like this one will be read on the phone, without OpenAI. The template “{name}” is saved in {folder}/, where you can change or delete it.'**
+  String templateLearnBody(String name, String folder);
 
   /// No description provided for @templateLearnSave.
   ///
