@@ -87,4 +87,24 @@ class OcrResult {
   final List<OcrQr> qrCodes;
   final int elapsedMs;
   final String engine;
+
+  /// The text in reading order: one line per row of boxes, top to bottom,
+  /// each row left to right, boxes joined by two spaces (a label and its
+  /// value stay together, in the order printed).
+  ///
+  /// Rows are found first and then sorted by x: a value box a pixel higher
+  /// than its label still comes after it.
+  String readingText() {
+    final byY = lines.toList()..sort((a, b) => a.cy.compareTo(b.cy));
+    final rows = <List<OcrLine>>[];
+    double? lastCy;
+    for (final ln in byY) {
+      if (lastCy == null || (ln.cy - lastCy).abs() > ln.height * 0.6) rows.add([]);
+      rows.last.add(ln);
+      lastCy = ln.cy;
+    }
+    return [
+      for (final row in rows) (row..sort((a, b) => a.x0.compareTo(b.x0))).map((l) => '${l.text}  ').join(),
+    ].join('\n');
+  }
 }

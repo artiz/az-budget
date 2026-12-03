@@ -171,6 +171,33 @@ Datei.
    BYN, sonst EZB über Frankfurter), Original und Kurs in der Notiz; ohne Kurs
    wartet die Zeile auf ihren Betrag. Jeder Betrag in der Prüfliste lässt sich
    antippen und korrigieren (der Kurs der eigenen Bank).
+   **Dokumentvorlagen** lesen bekannte einzelne Zahlungsbelege auf dem Gerät,
+   ohne Modell: ein George-„Transaktion“-Ausdruck und ein ERIP-Zahlungsbeleg
+   sind eingebaut. Eine Vorlage ist JSON in `Vorlagen/` im Budget-Ordner (`Templates/`, `Шаблоны/` bei einer englischen oder russischen Datei; die
+   eingebauten legt die App dort als bearbeitbare Kopien ab): Texte, die
+   vorkommen müssen (`match`), und die Beschriftungen vor Datum, Betrag,
+   Empfänger und Zweck; ein Feld ist der Rest der Zeile seiner Beschriftung
+   oder die nächste Zeile. Eine Vorlage im Ordner mit derselben `id` und
+   mindestens der eingebauten `version` ersetzt diese; eine neue Datei fügt ein
+   Format hinzu. Die Kategorie kommt aus `Regeln` und der Historie, das Modell
+   wird nur für einen unbekannten Empfänger gefragt und nur mit Schlüssel
+   (`lib/import/document_templates.dart`):
+   ```json
+   {"id": "meine-bank", "version": 1, "match": ["Meine Bank Zahlung"],
+    "date": {"labels": ["Datum"]}, "amount": {"labels": ["Betrag"]},
+    "payee": {"labels": ["Empfänger"]}, "purpose": {"labels": ["Zweck"]}}
+   ```
+   **Gelernte Vorlagen**: Hat das Modell einen einzelnen Zahlungsbeleg eines
+   Formats gelesen, das keine Vorlage kennt, bietet die App nach dem Import an,
+   das Format zu merken („Format merken?“). Die Vorlage entsteht auf dem Gerät
+   aus der Zeile, wie sie übernommen wurde (die Beschriftungen vor Datum,
+   Betrag und Beschreibung und ein fester Satz des Ausdrucks), und wird nur
+   angeboten, wenn sie denselben Beleg genau zu diesen Werten zurückliest; der
+   Text wird dafür nirgends hingeschickt. Sie liegt als
+   `learned-….json` in diesem Ordner. Gelernte Vorlagen werden nie auf einen
+   Kontoauszug angewendet; wird der Betrag einer Zeile korrigiert, die eine
+   davon gelesen hat, bietet die App an, sie zu löschen
+   (`lib/import/template_learner.dart`).
 6. **Übersicht**: Einnahmen, Ausgaben mit Ampel gegen `Monatslimit 1/2` (grün,
    gelb ab Limit 1, rot ab Limit 2; dasselbe Symbol sitzt oben im
    Startbildschirm), Saldo, Ist gegen Plan je Kategorie mit einem Stift zum

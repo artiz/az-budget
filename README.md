@@ -158,6 +158,31 @@ the bookings in the file.
    for BYN, ECB via Frankfurter otherwise), the original and the rate in the
    note; without a rate the row waits for its amount. Every amount in the
    review list can be tapped and corrected (the bank's own rate).
+   **Document templates** read known single payment documents on the
+   device, without the model: a George "Transaktion" printout and an ERIP
+   payment check are built in. A template is JSON in the budget folder's
+   `Vorlagen/` (`Templates/`, `Шаблоны/` for an English or Russian file; the built-in ones are put there as editable copies): strings
+   that must occur (`match`), and the labels in front of the date, amount,
+   payee and purpose; a field is the rest of its label's line, or the next
+   line. A folder template with the same `id` and at least the built-in
+   `version` replaces it; a new file adds a format. The category comes from
+   `Rules` and the history, the model is asked only for an unknown payee and
+   only with a key (`lib/import/document_templates.dart`):
+   ```json
+   {"id": "my-bank", "version": 1, "match": ["My Bank payment"],
+    "date": {"labels": ["Date"]}, "amount": {"labels": ["Amount"]},
+    "payee": {"labels": ["Payee"]}, "purpose": {"labels": ["Reference"]}}
+   ```
+   **Learned templates**: when the model read a single payment document of
+   a format no template knows, the app offers to remember the format after
+   the import ("Remember this format?"). The template is built on the device
+   from the row as imported (the labels in front of its date, amount and
+   description, and a fixed sentence of the printout), and only offered when
+   it reads the same document back to exactly those values; the text is not
+   sent anywhere for this. It is saved as `learned-….json` in that folder. Learned
+   templates are never applied to a statement; correcting the amount of a
+   row one of them read offers to delete it
+   (`lib/import/template_learner.dart`).
 6. **Overview**: income, expenses with a traffic light against
    `Month limit 1/2` (green, amber from limit 1, red from limit 2; the same
    icon sits in the top bar of the home screen), balance (saldo), per-category actual

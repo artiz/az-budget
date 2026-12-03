@@ -8,7 +8,10 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../budget/budget_file.dart';
+import '../import/document_templates.dart';
+import '../import/exchange_rates.dart';
 import '../import/statement_import.dart';
+import '../import/template_learner.dart';
 import '../l10n/app_localizations.dart';
 import 'widgets.dart';
 
@@ -39,8 +42,84 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
     }
     await budget.addEntries(entries);
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.importDone(entries.length))));
-    Navigator.of(context).pop();
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(l.importDone(entries.length))));
+    final learned = _learnable();
+    if (learned != null && await _offerTemplate(learned) && mounted) {
+      try {
+        await budget.saveTemplate(learned);
+        messenger.showSnackBar(SnackBar(content: Text(l.templateSaved(learned.name))));
+      } catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(l.importFailed(e.toString()))));
+      }
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  /// A template from the single payment document the model read, built from
+  /// the row as the owner imported it; null when there is nothing to learn.
+  DocumentTemplate? _learnable() {
+    final text = widget.result.learnFrom;
+    final scope = AppScope.of(context);
+    if (text == null || !scope.settings.hasFolder || widget.result.proposals.length != 1 || !_selected.single) return null;
+    final p = widget.result.proposals.single;
+    if (p.amountMissing || p.isDuplicate) return null;
+    final e = p.entry;
+    final income = scope.budget.file?.category(e.category)?.isIncome ?? e.amount < 0;
+    return TemplateLearner.learn(
+      text,
+      ConfirmedBooking(
+        date: e.date,
+        amount: (p.foreignAmount ?? e.amount).abs(),
+        currency: p.foreignCurrency ?? currencyCodeFor(scope.settings.currencySymbol),
+        payee: e.description,
+        expense: !income,
+      ),
+    );
+  }
+
+  Future<bool> _offerTemplate(DocumentTemplate t) async {
+    final l = AppLocalizations.of(context);
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l.templateLearnTitle),
+        content: Text(l.templateLearnBody(t.name, AppScope.of(context).budget.templatesFolder)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.templateLearnSkip)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.templateLearnSave)),
+        ],
+      ),
+    );
+    return yes ?? false;
+  }
+
+  /// The amount of a row a learned template read was corrected: the
+  /// template may be wrong, offer to delete it.
+  void _offerTemplateDelete() {
+    final id = widget.result.templateId;
+    if (id == null || !id.startsWith(TemplateLearner.idPrefix)) return;
+    final l = AppLocalizations.of(context);
+    final budget = AppScope.of(context).budget;
+    final name = budget.templates.where((t) => t.id == id).firstOrNull?.name ?? id;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(l.templateReadBy(name)),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: l.templateDelete,
+          onPressed: () async {
+            try {
+              await budget.deleteTemplate(id);
+              messenger.showSnackBar(SnackBar(content: Text(l.templateDeleted)));
+            } catch (e) {
+              messenger.showSnackBar(SnackBar(content: Text(l.importFailed(e.toString()))));
+            }
+          },
+        ),
+      ),
+    );
   }
 
   /// Tap on an amount: type it (a booking in another currency without a
@@ -71,10 +150,13 @@ class _ImportReviewPageState extends State<ImportReviewPage> {
     if (value == null || value == 0 || !mounted) return;
     final income = budget.file?.category(p.entry.category)?.isIncome ?? false;
     final signed = income ? -value.abs() : value.abs();
+    final rounded = (signed * 100).round() / 100;
     setState(() {
-      widget.result.proposals[i] = p.copyWith(entry: p.entry.copyWith(amount: (signed * 100).round() / 100), amountMissing: false);
+      widget.result.proposals[i] = p.copyWith(entry: p.entry.copyWith(amount: rounded), amountMissing: false);
       _selected[i] = true;
     });
+    // Another rate than the official one is no reading error.
+    if (p.foreignCurrency == null && rounded != p.entry.amount) _offerTemplateDelete();
   }
 
   Future<void> _chooseCategory(int i) async {

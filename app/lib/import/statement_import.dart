@@ -8,6 +8,8 @@ library;
 
 import '../budget/budget_file.dart';
 import '../budget/entry_suggest.dart';
+import 'document_templates.dart';
+import 'template_learner.dart';
 import 'exchange_rates.dart';
 import 'openai_client.dart';
 import 'statement_rows.dart';
@@ -74,10 +76,18 @@ class ProposedEntry {
 }
 
 class StatementImportResult {
-  const StatementImportResult({required this.proposals, required this.sourceDescription, this.notes = ''});
+  const StatementImportResult({required this.proposals, required this.sourceDescription, this.notes = '', this.learnFrom, this.templateId});
   final List<ProposedEntry> proposals;
   final String sourceDescription;
   final String notes;
+
+  /// The text of a single payment document the model read and no template
+  /// knows: once the owner confirms its row, a template can be learned from
+  /// it (TemplateLearner). Null for statements and template reads.
+  final String? learnFrom;
+
+  /// The template that read the document, when one did.
+  final String? templateId;
 }
 
 class StatementImporter {
@@ -90,12 +100,29 @@ class StatementImporter {
     this.rules = const [],
     this.homeCurrency = 'EUR',
     ExchangeRates? rates,
+    this.templates = builtInTemplates,
   }) : _now = now ?? DateTime.now(),
        _rates = rates ?? ExchangeRates(),
        _suggest = EntrySuggestions(existing, now: now);
 
   /// The budget's currency (ISO code); bookings in another one are converted.
   final String homeCurrency;
+
+  /// Formats of single payment documents read without the model (built in
+  /// plus the folder's `Vorlagen/`).
+  final List<DocumentTemplate> templates;
+
+  /// The text is a known single payment document or a statement with rows:
+  /// both are read without the model (it only names unknown categories).
+  bool readsWithoutModel(String text) => _readTemplate(text) != null || StatementRows.looksLikeStatement(text);
+
+  /// A template's booking from [text]. Learned templates are left out for
+  /// a statement: they were learned from one payment and may share its
+  /// labels.
+  TemplateBooking? _readTemplate(String text) {
+    final statement = StatementRows.looksLikeStatement(text);
+    return DocumentTemplate.readAny(templates.where((t) => !statement || !TemplateLearner.isLearned(t)), text);
+  }
   final ExchangeRates _rates;
 
   /// Null when no API key is set: rows are still read, unknown categories
@@ -209,6 +236,9 @@ class StatementImporter {
   Future<StatementImportResult> import(String text, {required String sourceDescription, void Function(int done, int total)? onProgress}) async {
     var body = text.trim();
     if (body.isEmpty) throw OpenAiException('no text to import');
+    // A known single payment document (George "Transaktion", a payment check).
+    final single = _readTemplate(body);
+    if (single != null) return _importSingle(single, sourceDescription: sourceDescription, onProgress: onProgress);
     if (StatementRows.looksLikeStatement(body)) {
       return _importRows(body, sourceDescription: sourceDescription, onProgress: onProgress);
     }
@@ -233,12 +263,72 @@ class StatementImporter {
       if (n.isNotEmpty) notes.add(n);
     }
     onProgress?.call(chunks.length, chunks.length);
-    final result = parseResponse({'rows': rows, 'notes': notes.join(' ')}, sourceDescription: sourceDescription);
+    var result = parseResponse({'rows': rows, 'notes': notes.join(' ')}, sourceDescription: sourceDescription);
     if (result.proposals.any((p) => p.foreignCurrency != null)) {
       await convertForeign(result.proposals);
       markDuplicates(result.proposals, existing);
     }
+    // One payment in a short document of a format no template claims (a
+    // known format whose field OCR lost is not learned again).
+    if (result.proposals.length == 1 && result.proposals.single.skipReason == null && body.length <= TemplateLearner.maxChars && !templates.any((t) => t.matches(body))) {
+      result = StatementImportResult(proposals: result.proposals, sourceDescription: result.sourceDescription, notes: result.notes, learnFrom: body);
+    }
     return result;
+  }
+
+  /// One booking read by a template. The category comes from the file's
+  /// rules and history, the model is asked only when both are silent and a
+  /// key is set; another currency is converted like a model's row.
+  Future<StatementImportResult> _importSingle(TemplateBooking b, {required String sourceDescription, void Function(int done, int total)? onProgress}) async {
+    final income = b.amount > 0;
+    final text = [b.payee, b.purpose].where((s) => s.isNotEmpty).join('\n');
+    final rule = BudgetRule.firstMatch(rules, text);
+    final ruleCategory = rule != null && categories.any((c) => c.name == rule.category) ? rule.category : null;
+    final incomeCategory = categories.where((c) => c.isIncome).firstOrNull?.name;
+    final learned = ruleCategory ?? _suggest.categoryFor(b.payee);
+    final fallback = income ? (incomeCategory ?? categories.first.name) : (_suggest.categoriesByUse(categories.where((c) => c.isExpense).map((c) => c.name)).firstOrNull ?? categories.first.name);
+    final category = learned ?? fallback;
+    final description = rule != null && rule.description.isNotEmpty ? rule.description : b.payee;
+    final isIncomeCategory = categories.any((c) => c.name == category && c.isIncome);
+    final abs = (b.amount.abs() * 100).round() / 100;
+    final signed = isIncomeCategory || (income && !categories.any((c) => c.name == category)) ? -abs : abs;
+    final currency = b.currency ?? homeCurrency;
+    final foreign = currency == homeCurrency ? null : signed;
+    var proposal = ProposedEntry(
+      entry: BudgetEntry(date: b.date, category: category, description: description, amount: signed, note: b.purpose == b.payee ? '' : b.purpose),
+      confidence: learned != null ? 0.9 : 0.3,
+      question: learned != null || income ? null : 'Kategorie?',
+      sourceLine: text,
+      foreignAmount: foreign,
+      foreignCurrency: foreign == null ? null : currency,
+    );
+    var notes = 'template ${b.templateId}';
+    final c = client;
+    if (learned == null && !income && c != null) {
+      onProgress?.call(0, 1);
+      try {
+        final g = (await categorize([proposal]))[proposal.sourceLine + proposal.entry.description];
+        if (g != null) {
+          proposal = ProposedEntry(
+            entry: proposal.entry.copyWith(category: g.$1),
+            confidence: g.$2,
+            alternatives: g.$3,
+            question: g.$2 < 0.6 ? 'Kategorie?' : null,
+            sourceLine: proposal.sourceLine,
+            foreignAmount: proposal.foreignAmount,
+            foreignCurrency: proposal.foreignCurrency,
+          );
+          notes = '$notes, category from the model';
+        }
+      } on OpenAiException catch (e) {
+        notes = '$notes, model unavailable (${e.message})';
+      }
+      onProgress?.call(1, 1);
+    }
+    final proposals = [proposal];
+    await convertForeign(proposals);
+    markDuplicates(proposals, existing);
+    return StatementImportResult(proposals: proposals, sourceDescription: sourceDescription, notes: notes, templateId: b.templateId);
   }
 
   /// Bookings in another currency get the official rate of their day

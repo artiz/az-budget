@@ -55,6 +55,9 @@ class FakeFolder implements FolderAccess {
     return [
       for (final e in files.entries)
         if ((parents[e.key] ?? 'tree') == folderUri) FileEntry(uri: e.key, name: names[e.key]!, size: e.value.length, lastModified: modified[e.key]),
+      // Folders made by ensureFolder, as the provider lists them.
+      for (final d in folders)
+        if (d.substring(0, d.lastIndexOf('/')) == folderUri) FileEntry(uri: d, name: d.substring(d.lastIndexOf('/') + 1), mimeType: 'vnd.android.document/directory'),
     ];
   }
 

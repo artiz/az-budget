@@ -14,6 +14,10 @@ class BudgetLabels {
   static const Map<String, String> settingsSheet = {'de': 'Einstellungen', 'en': 'Settings', 'ru': 'Настройки'};
   static const Map<String, String> historySheet = {'de': 'Verlauf', 'en': 'History', 'ru': 'История'};
   static const Map<String, String> rulesSheet = {'de': 'Regeln', 'en': 'Rules', 'ru': 'Правила'};
+
+  /// Folder of document templates next to the year files (JSON, see
+  /// DocumentTemplate), named in the file's language.
+  static const Map<String, String> templatesFolder = {'de': 'Vorlagen', 'en': 'Templates', 'ru': 'Шаблоны'};
   static const List<String> rulesHeader = ['muster', 'pattern', 'шаблон'];
 
   /// Settings sheet name of files before the rename.
