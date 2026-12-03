@@ -29,6 +29,7 @@ import java.util.concurrent.Executors
  */
 class MainActivity : FlutterActivity() {
     private val channelName = "dev.artiz.az_budget/files"
+    private val appChannelName = "dev.artiz.az_budget/app"
     private val reqFolder = 4101
     private val reqDocument = 4102
     private val executor = Executors.newSingleThreadExecutor()
@@ -154,6 +155,12 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, appChannelName).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "version" -> result.success(appVersion())
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, widgetChannelName).setMethodCallHandler { call, result ->
             when (call.method) {
                 "update" -> {
@@ -219,6 +226,19 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** versionName and versionCode as the build set them (release: tag and commit count). */
+    private fun appVersion(): Map<String, String> {
+        val info = if (Build.VERSION.SDK_INT >= 33) {
+            packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0)
+        }
+        // minSdk is 26: longVersionCode came with API 28.
+        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else @Suppress("DEPRECATION") info.versionCode.toLong()
+        return mapOf("name" to (info.versionName ?: ""), "code" to code.toString())
     }
 
     private fun background(result: MethodChannel.Result, work: () -> Any?) {

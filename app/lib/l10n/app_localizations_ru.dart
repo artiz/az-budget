@@ -897,4 +897,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get templateDeleted => 'Шаблон удалён';
+
+  @override
+  String get appVersion => 'Версия';
 }

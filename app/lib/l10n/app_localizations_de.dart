@@ -900,4 +900,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get templateDeleted => 'Vorlage gelöscht';
+
+  @override
+  String get appVersion => 'Version';
 }

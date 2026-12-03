@@ -896,4 +896,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get templateDeleted => 'Template deleted';
+
+  @override
+  String get appVersion => 'Version';
 }
