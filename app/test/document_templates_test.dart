@@ -6,6 +6,7 @@ import 'package:az_budget/budget/budget_service.dart';
 import 'package:az_budget/import/document_templates.dart';
 import 'package:az_budget/import/exchange_rates.dart';
 import 'package:az_budget/import/statement_import.dart';
+import 'package:az_budget/ocr/ocr_types.dart';
 import 'package:az_budget/storage/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -115,6 +116,46 @@ void main() {
     expect((b.amount, b.currency), (-180.0, 'BYN'));
     expect(b.date, DateTime(2026, 11, 28));
     expect(b.purpose, '375290000000');
+  });
+
+  test('George, OCR that put the value before its label (a row read right to left)', () {
+    // As seen on a real printout before rows were sorted left to right.
+    const reversed = '''
+ERSTES SPARKASSES
+Muster Fitness GmbH
+-79,00 EUR  Einzug fuer Muster Kids Club
+Muster Fitness GmbH  Partner
+Einzug fuer Muster Kids Club  Buchungsinfo
+03.12.2026  Buchungsdatum
+03.12.2026  Valuta (Wertstellung)
+Gedruckt am: 03.12.2026  Diese Transaktion wurde gebucht.
+''';
+    final b = george.read(reversed)!;
+    expect((b.payee, b.amount, b.date, b.purpose), ('Muster Fitness GmbH', -79.0, DateTime(2026, 12, 3), 'Einzug fuer Muster Kids Club'));
+  });
+
+  test('a label is a whole word: Geschäftspartner and Partnername are not Partner', () {
+    final b = george.read('''
+Geschäftspartner Adresse  Musterstraße 1, Wien
+Partnername  Falsch GmbH
+Muster GmbH  Partner
+-10,00 EUR
+Buchungsdatum  01.12.2026
+Diese Transaktion wurde gebucht.
+''')!;
+    expect(b.payee, 'Muster GmbH');
+  });
+
+  test('OCR reading text: rows left to right even when a value box sits a pixel higher', () {
+    OcrLine box(String t, double x0, double y0) => OcrLine(text: t, confidence: 1, detScore: 1, x0: x0, y0: y0, x1: x0 + 200, y1: y0 + 20);
+    final r = OcrResult(width: 1000, height: 400, qrCodes: const [], lines: [
+      box('03.12.2026', 500, 99), // value, 1 px higher than its label
+      box('Buchungsdatum', 40, 100),
+      box('Muster GmbH', 500, 60),
+      box('Partner', 40, 61),
+      box('Diese Transaktion wurde gebucht.', 40, 140),
+    ]);
+    expect(r.readingText(), 'Partner  Muster GmbH  \nBuchungsdatum  03.12.2026  \nDiese Transaktion wurde gebucht.  ');
   });
 
   test('other documents are not taken: a statement, a receipt, a printout without a date', () {

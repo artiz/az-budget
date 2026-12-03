@@ -75,20 +75,9 @@ Future<void> importScreenshot(BuildContext context) async {
   await _importText(context, text, sourceDescription: l.sourceScreenshot);
 }
 
-/// The text of an image for the model: reading order top to bottom, left to
-/// right, one line per row of boxes (a label and its value stay together).
-Future<String> _ocrText(String imagePath) async {
-  final scan = await ReceiptOcr.scanFile(imagePath);
-  final lines = scan.result.lines.toList()..sort((a, b) => a.cy != b.cy ? a.cy.compareTo(b.cy) : a.x0.compareTo(b.x0));
-  final buf = StringBuffer();
-  double? lastCy;
-  for (final ln in lines) {
-    if (lastCy != null && (ln.cy - lastCy).abs() > ln.height * 0.6) buf.writeln();
-    buf.write('${ln.text}  ');
-    lastCy = ln.cy;
-  }
-  return buf.toString();
-}
+/// The text of an image for templates and the model (see
+/// [OcrResult.readingText]).
+Future<String> _ocrText(String imagePath) async => (await ReceiptOcr.scanFile(imagePath)).result.readingText();
 
 /// A PDF without a text layer: OCR of its embedded page images (JPEG),
 /// empty when it has none.

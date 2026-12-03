@@ -111,28 +111,33 @@ class DocumentTemplate {
   ];
 
   /// The value of the first line that starts with one of [labels]: the rest
-  /// of that line, else the next line.
+  /// of that line, else the next line. Failing that, a line that ends with
+  /// the label after its value (OCR that read a row right to left).
   static String? _labelled(List<String> lines, List<String> labels) {
     for (final label in labels) {
-      final l = _norm(label);
+      final words = _labelPattern(label);
+      final start = RegExp('^\\s*$words(?![\\p{L}\\p{N}])', caseSensitive: false, unicode: true);
       for (var i = 0; i < lines.length; i++) {
         final line = lines[i];
-        if (!_norm(line).startsWith(l)) continue;
-        // Cut the label off by its length in the original spacing.
-        final rest = line.substring(_labelEnd(line, label)).replaceFirst(RegExp(r'^[\s:：\-–]+'), '').trim();
+        final m = start.firstMatch(line);
+        if (m == null) continue;
+        final rest = line.substring(m.end).replaceFirst(RegExp(r'^[\s:：\-–]+'), '').trim();
         if (rest.isNotEmpty) return rest;
         if (i + 1 < lines.length) return lines[i + 1];
+      }
+      final end = RegExp('(?<=\\s)$words\\s*[:：]?\\s*\$', caseSensitive: false, unicode: true);
+      for (final line in lines) {
+        final m = end.firstMatch(line);
+        if (m == null) continue;
+        final before = line.substring(0, m.start).trim();
+        if (before.isNotEmpty) return before;
       }
     }
     return null;
   }
 
-  /// End of [label] at the start of [line], allowing other spacing.
-  static int _labelEnd(String line, String label) {
-    final words = label.trim().split(RegExp(r'\s+')).map(RegExp.escape).join(r'\s+');
-    final m = RegExp('^\\s*$words', caseSensitive: false).firstMatch(line);
-    return m?.end ?? label.length;
-  }
+  /// [label] as a pattern that allows other spacing between its words.
+  static String _labelPattern(String label) => label.trim().split(RegExp(r'\s+')).map(RegExp.escape).join(r'\s+');
 
   String? _firstLine(List<String> lines) {
     for (final line in lines) {
