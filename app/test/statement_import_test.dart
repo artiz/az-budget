@@ -1,7 +1,12 @@
+import 'dart:convert';
+
 import 'package:az_budget/budget/budget_file.dart';
 import 'package:az_budget/import/openai_client.dart';
 import 'package:az_budget/import/statement_import.dart';
+import 'package:az_budget/import/statement_rows.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   final categories = [
@@ -94,5 +99,37 @@ void main() {
     expect(p[0].isDuplicate, isTrue);
     expect(p[1].isDuplicate, isFalse);
     expect(p[2].isDuplicate, isFalse);
+  });
+
+  group('the model fails while naming categories of statement rows', () {
+    const statement = '''
+Statement
+Description  Date  Amount
+POS SPAR WIEN  31/08/2026  -1,234.56
+Salary ACME Ltd  01/09/2026  +3,200.00
+Card payment TESCO  2026-09-02  EUR 12.30-
+Refund  03/09/2026  5,00
+''';
+
+    // Both tests are about the rows path, where errors used to be swallowed.
+    setUp(() => expect(StatementRows.looksLikeStatement(statement), isTrue));
+    StatementImporter withResponse(http.Response res) => StatementImporter(
+          client: OpenAiClient(apiKey: 'x', model: 'gpt-5-mini', http_: MockClient((_) async => res), attempts: 1),
+          categories: categories,
+          existing: const [],
+          now: DateTime(2026, 9, 10),
+        );
+
+    test('an unavailable model stops the import so another can be chosen', () async {
+      final importer = withResponse(http.Response(jsonEncode({'error': {'message': 'The model `gpt-5-mini` does not exist or you do not have access to it.', 'code': 'model_not_found'}}), 404));
+      await expectLater(importer.import(statement, sourceDescription: 'test'), throwsA(isA<OpenAiModelUnavailableException>()));
+    });
+
+    test('any other error still imports the rows, without categories', () async {
+      final importer = withResponse(http.Response(jsonEncode({'error': {'message': 'The server had an error.'}}), 500));
+      final r = await importer.import(statement, sourceDescription: 'test');
+      expect(r.proposals, hasLength(4));
+      expect(r.notes, contains('model unavailable'));
+    });
   });
 }

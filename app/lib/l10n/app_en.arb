@@ -203,6 +203,29 @@
   "openAiKeySet": "Stored on this device",
   "openAiKeyNotSet": "Not set",
   "openAiModel": "Model",
+  "openAiModelRetired": "{model}: no longer offered by OpenAI, tap to choose another",
+  "@openAiModelRetired": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "openAiModelRecommended": "Recommended",
+  "openAiModelCheapest": "Cheapest, simpler texts only",
+  "openAiModelOther": "Other model…",
+  "openAiModelOtherHint": "Model ID as OpenAI names it, e.g. gpt-6.1-terra",
+  "modelUnavailableTitle": "Model not available",
+  "modelUnavailableBody": "OpenAI does not offer {model} (any more). Choose a model to use from now on; the import runs again with it.",
+  "@modelUnavailableBody": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "modelUnavailableChecking": "Checking which models your key can use…",
+  "modelUnavailableNone": "None of the suggested models is available for your key. Enter a model under Settings → OpenAI.",
   "settingsEngine": "OCR engine (docling.rs)",
   "engineReady": "Ready",
   "engineNotReady": "Not loaded",

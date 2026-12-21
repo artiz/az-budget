@@ -310,6 +310,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get openAiModel => 'Model';
 
   @override
+  String openAiModelRetired(String model) {
+    return '$model: no longer offered by OpenAI, tap to choose another';
+  }
+
+  @override
+  String get openAiModelRecommended => 'Recommended';
+
+  @override
+  String get openAiModelCheapest => 'Cheapest, simpler texts only';
+
+  @override
+  String get openAiModelOther => 'Other model…';
+
+  @override
+  String get openAiModelOtherHint =>
+      'Model ID as OpenAI names it, e.g. gpt-6.1-terra';
+
+  @override
+  String get modelUnavailableTitle => 'Model not available';
+
+  @override
+  String modelUnavailableBody(String model) {
+    return 'OpenAI does not offer $model (any more). Choose a model to use from now on; the import runs again with it.';
+  }
+
+  @override
+  String get modelUnavailableChecking =>
+      'Checking which models your key can use…';
+
+  @override
+  String get modelUnavailableNone =>
+      'None of the suggested models is available for your key. Enter a model under Settings → OpenAI.';
+
+  @override
   String get settingsEngine => 'OCR engine (docling.rs)';
 
   @override

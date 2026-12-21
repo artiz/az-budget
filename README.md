@@ -20,7 +20,7 @@ OpenAI model (structure), with the user's own API key.
 manual entry / quick tile ─┐
 receipt photo ──► rust/receipt_ocr (docling.rs OCR + rqrr QR) ──► parser ──► one booking to confirm
 screenshot ─────► rust/receipt_ocr OCR ──► text ─┐
-statement PDF ──► docling.rs text layer (rows) ──┴► OpenAI (gpt-5-mini, JSON schema) ──► review list
+statement PDF ──► docling.rs text layer (rows) ──┴► OpenAI (gpt-6.1-terra, JSON schema) ──► review list
                                                      │
                        local queue ◄─────────────────┘
                             │ sync (like a Drive client)
@@ -197,8 +197,12 @@ the bookings in the file.
    in Settings → Notifications as a percentage or a fixed amount, or switched
    off. The limit 2 warning only comes once limit 1 is passed.
 7. **Settings → OpenAI**: API key (stored in Android's encrypted storage) and
-   model (default `gpt-5-mini`; reasoning models get no temperature, and a
-   parameter a model rejects is dropped and the request repeated). Only the
+   model (default `gpt-6.1-terra`, or `gpt-6-luna` as the cheapest, or any
+   other id; reasoning models get no temperature, and a parameter a model
+   rejects is dropped and the request repeated). When OpenAI rejects the
+   model itself (retired like `gpt-5-mini` on 2026-12-11, renamed, or not
+   open to the key), the import proposes the models the key can use
+   (`GET /v1/models`), keeps the chosen one and runs again. Only the
    statement/screenshot import uses it.
    **Settings → Language** overrides the system language (German, English,
    Russian).

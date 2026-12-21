@@ -21,7 +21,7 @@ und einem OpenAI-Modell (Struktur) zu Buchungen, mit dem eigenen API-Schlüssel.
 Eingabe von Hand / Schnellbuchung ─┐
 Belegfoto ──► rust/receipt_ocr (docling.rs OCR + rqrr QR) ──► Parser ──► eine Buchung zum Bestätigen
 Screenshot ─► rust/receipt_ocr OCR ──► Text ─┐
-Auszug-PDF ─► docling.rs Textebene (Zeilen) ─┴► OpenAI (gpt-5-mini, JSON-Schema) ──► Prüfliste
+Auszug-PDF ─► docling.rs Textebene (Zeilen) ─┴► OpenAI (gpt-6.1-terra, JSON-Schema) ──► Prüfliste
                                                      │
                      lokale Warteschlange ◄──────────┘
                             │ Abgleich (wie ein Drive-Client)
@@ -213,9 +213,13 @@ Datei.
    Prozent oder fester Betrag, oder abschaltbar. Die Warnung vor Limit 2 kommt
    erst, wenn Limit 1 überschritten ist.
 7. **Einstellungen → OpenAI**: API-Schlüssel (im verschlüsselten Speicher von
-   Android) und Modell (Standard `gpt-5-mini`; Reasoning-Modelle bekommen
-   keine Temperatur, und einen Parameter, den ein Modell ablehnt, lässt die
-   App weg und fragt erneut). Nur der Import von Auszügen und Screenshots
+   Android) und Modell (Standard `gpt-6.1-terra`, am günstigsten
+   `gpt-6-luna`, oder eine andere ID; Reasoning-Modelle bekommen keine
+   Temperatur, und einen Parameter, den ein Modell ablehnt, lässt die App
+   weg und fragt erneut). Lehnt OpenAI das Modell selbst ab (abgeschaltet
+   wie `gpt-5-mini` am 11.12.2026, umbenannt oder für den Schlüssel nicht
+   freigegeben), schlägt der Import die Modelle vor, die der Schlüssel
+   nutzen kann (`GET /v1/models`), merkt sich das gewählte und läuft erneut. Nur der Import von Auszügen und Screenshots
    nutzt es. **Einstellungen → Sprache** überschreibt die
    Systemsprache (Deutsch, Englisch, Russisch).
 8. **Einstellungen → Kategorien**: Name, Typ, Hinweis, Symbol (aus einem

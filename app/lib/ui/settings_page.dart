@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../budget/budget_file.dart';
 import '../budget/budget_service.dart';
+import '../import/openai_models.dart' show isRetiredOpenAiModel;
 import '../l10n/app_localizations.dart';
 import '../ocr/engine_controller.dart';
 import '../storage/app_settings.dart';
 import '../storage/app_version.dart';
 import 'categories_page.dart';
 import 'entry_actions.dart';
+import 'model_picker.dart';
 import 'onboarding_page.dart';
 import 'widgets.dart';
 
@@ -198,8 +200,13 @@ class SettingsPage extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.smart_toy_outlined),
                 title: Text(l.openAiModel),
-                subtitle: Text(settings.openAiModel),
-                onTap: () => _editText(context, title: l.openAiModel, initial: settings.openAiModel, onSave: settings.setOpenAiModel),
+                subtitle: isRetiredOpenAiModel(settings.openAiModel)
+                    ? Text(l.openAiModelRetired(settings.openAiModel), style: TextStyle(color: Theme.of(context).colorScheme.error))
+                    : Text(settings.openAiModel),
+                onTap: () async {
+                  final model = await pickOpenAiModel(context, current: settings.openAiModel);
+                  if (model != null) await settings.setOpenAiModel(model);
+                },
               ),
               SectionTitle(l.settingsEngine),
               Builder(builder: (context) {

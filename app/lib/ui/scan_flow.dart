@@ -33,6 +33,7 @@ import '../parser/receipt_parser.dart';
 import 'entry_actions.dart';
 import 'entry_sheet.dart';
 import 'import_review_page.dart';
+import 'model_picker.dart';
 import 'receipt_camera_page.dart';
 
 Future<void> scanReceipt(BuildContext context) async {
@@ -174,7 +175,9 @@ Future<void> importSharedText(BuildContext context, String text) async {
   await _importText(context, text, sourceDescription: l.sourceShared);
 }
 
-Future<void> _importText(BuildContext context, String text, {required String sourceDescription}) async {
+/// [retried]: the import already ran again with a model chosen after OpenAI
+/// rejected the configured one; a second rejection is reported, not asked.
+Future<void> _importText(BuildContext context, String text, {required String sourceDescription, bool retried = false}) async {
   final scope = AppScope.of(context);
   final l = AppLocalizations.of(context);
   final key = scope.settings.openAiApiKey;
@@ -196,19 +199,39 @@ Future<void> _importText(BuildContext context, String text, {required String sou
     return;
   }
   final hint = ValueNotifier<String>(l.importLlmHint(scope.settings.openAiModel));
+  OpenAiModelUnavailableException? unavailable;
   final result = await _withProgress<StatementImportResult?>(
     context,
     l.importRunning,
     hint,
-    () => importer.import(
-      text,
-      sourceDescription: sourceDescription,
-      onProgress: (done, total) {
-        if (total > 1) hint.value = '${l.importLlmHint(scope.settings.openAiModel)} ${l.importPart(done + 1 > total ? total : done + 1, total)}';
-      },
-    ),
+    () async {
+      try {
+        return await importer.import(
+          text,
+          sourceDescription: sourceDescription,
+          onProgress: (done, total) {
+            if (total > 1) hint.value = '${l.importLlmHint(scope.settings.openAiModel)} ${l.importPart(done + 1 > total ? total : done + 1, total)}';
+          },
+        );
+      } on OpenAiModelUnavailableException catch (e) {
+        if (retried) rethrow;
+        unavailable = e;
+        return null;
+      }
+    },
   );
-  if (result == null || !context.mounted) return;
+  if (!context.mounted) return;
+  final rejected = unavailable;
+  if (rejected != null && hasKey) {
+    // The model is gone (gpt-5-mini since 2026-12-11) or not open to this
+    // key: propose one it can use, keep it, and run the import again.
+    final model = await proposeReplacementModel(context, model: rejected.model, apiKey: key);
+    if (model == null || !context.mounted) return;
+    await scope.settings.setOpenAiModel(model);
+    if (!context.mounted) return;
+    return _importText(context, text, sourceDescription: sourceDescription, retried: true);
+  }
+  if (result == null) return;
   await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ImportReviewPage(result: result)));
 }
 

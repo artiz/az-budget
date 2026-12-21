@@ -41,7 +41,10 @@ void main() {
     expect(bodies[2]['temperature'], 0);
     expect(bodies[2].containsKey('reasoning_effort'), isFalse);
     expect(OpenAiClient.isReasoningModel('GPT-5'), isTrue);
+    expect(OpenAiClient.isReasoningModel('gpt-6.1-terra'), isTrue);
+    expect(OpenAiClient.isReasoningModel('gpt-10-luna'), isTrue);
     expect(OpenAiClient.isReasoningModel('gpt-4o-mini'), isFalse);
+    expect(OpenAiClient.isReasoningModel('gpt-4.1-mini'), isFalse);
   });
 
   test('a parameter the model rejects is dropped once and the request repeated', () async {
@@ -70,5 +73,45 @@ void main() {
     expect(calls, 1);
     expect(OpenAiClient.unsupportedParameter("Unsupported parameter: 'reasoning_effort' is not supported with this model."), 'reasoning_effort');
     expect(OpenAiClient.unsupportedParameter('Incorrect API key provided.'), isNull);
+  });
+
+  test('a retired or unknown model is reported as unavailable, not retried', () async {
+    for (final (status, code, message) in [
+      (404, 'model_not_found', 'The model `gpt-5-mini` does not exist or you do not have access to it.'),
+      (400, null, 'The model gpt-5-mini has been deprecated.'),
+      (404, null, 'The model `gpt-5-mini` has been retired.'),
+    ]) {
+      var calls = 0;
+      final mock = MockClient((req) async {
+        calls++;
+        return http.Response(jsonEncode({'error': {'message': message, 'type': 'invalid_request_error', 'code': code}}), status);
+      });
+      await expectLater(
+        _call(OpenAiClient(apiKey: 'k', model: 'gpt-5-mini', http_: mock)),
+        throwsA(isA<OpenAiModelUnavailableException>().having((e) => e.model, 'model', 'gpt-5-mini').having((e) => e.status, 'status', status)),
+      );
+      expect(calls, 1, reason: message);
+    }
+  });
+
+  test('other errors are not taken for an unavailable model', () {
+    bool unavailable(int status, String message, [String? code]) => OpenAiClient.isModelUnavailable(status: status, code: code, message: message);
+    expect(unavailable(400, "Unsupported value: 'temperature' does not support 0.0 with this model. Only the default (1) value is supported."), isFalse);
+    expect(unavailable(400, "Unsupported parameter: 'reasoning_effort' is not supported with this model."), isFalse);
+    expect(unavailable(401, 'Incorrect API key provided.', 'invalid_api_key'), isFalse);
+    expect(unavailable(429, 'Rate limit reached for model gpt-6.1-terra.', 'rate_limit_exceeded'), isFalse);
+    expect(unavailable(500, 'The model gpt-6.1-terra is currently overloaded.'), isFalse);
+  });
+
+  test('the model list is read from GET /models', () async {
+    final mock = MockClient((req) async {
+      expect(req.method, 'GET');
+      expect(req.url.path, '/v1/models');
+      expect(req.headers['Authorization'], 'Bearer k');
+      return http.Response(jsonEncode({'object': 'list', 'data': [{'id': 'gpt-6-luna'}, {'id': 'gpt-6.1-terra'}]}), 200);
+    });
+    expect(await OpenAiClient(apiKey: 'k', model: 'x', http_: mock).listModels(), ['gpt-6-luna', 'gpt-6.1-terra']);
+    final denied = MockClient((req) async => _error('Incorrect API key provided.'));
+    await expectLater(OpenAiClient(apiKey: 'k', model: 'x', http_: denied).listModels(), throwsA(isA<OpenAiException>()));
   });
 }
