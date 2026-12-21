@@ -6,10 +6,15 @@ library;
 import 'package:flutter/foundation.dart';
 
 import '../budget/entry_suggest.dart' show QuickTile;
+import '../import/openai_models.dart' show recommendedOpenAiModel;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String defaultOpenAiModel = 'gpt-5-mini';
+// gpt-5-mini until OpenAI shut it down (2026-12-11). A model saved before
+// stays as it is: Settings marks a retired one and the import proposes a
+// replacement when OpenAI rejects it, rather than switching (and changing
+// the cost) behind the user's back.
+const String defaultOpenAiModel = recommendedOpenAiModel;
 
 class AppSettings extends ChangeNotifier {
   AppSettings._(this._prefs, this._secure);

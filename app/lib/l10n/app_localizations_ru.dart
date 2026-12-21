@@ -309,6 +309,40 @@ class AppLocalizationsRu extends AppLocalizations {
   String get openAiModel => 'Модель';
 
   @override
+  String openAiModelRetired(String model) {
+    return '$model: OpenAI больше не предоставляет, нажмите, чтобы выбрать другую';
+  }
+
+  @override
+  String get openAiModelRecommended => 'Рекомендуется';
+
+  @override
+  String get openAiModelCheapest => 'Самая дешёвая, только для простых текстов';
+
+  @override
+  String get openAiModelOther => 'Другая модель…';
+
+  @override
+  String get openAiModelOtherHint =>
+      'ID модели, как в OpenAI, например gpt-6.1-terra';
+
+  @override
+  String get modelUnavailableTitle => 'Модель недоступна';
+
+  @override
+  String modelUnavailableBody(String model) {
+    return 'OpenAI не предоставляет (или больше не предоставляет) модель $model. Выберите модель, которая будет использоваться дальше; импорт запустится с ней заново.';
+  }
+
+  @override
+  String get modelUnavailableChecking =>
+      'Проверяю, какие модели доступны вашему ключу…';
+
+  @override
+  String get modelUnavailableNone =>
+      'Ни одна из предложенных моделей недоступна для вашего ключа. Укажите модель в разделе «Настройки → OpenAI».';
+
+  @override
   String get settingsEngine => 'OCR-движок (docling.rs)';
 
   @override

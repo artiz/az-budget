@@ -320,6 +320,10 @@ class StatementImporter {
           );
           notes = '$notes, category from the model';
         }
+      } on OpenAiModelUnavailableException {
+        // Not a passing failure: every import would lose its categories until
+        // the model is changed, so the caller proposes another one.
+        rethrow;
       } on OpenAiException catch (e) {
         notes = '$notes, model unavailable (${e.message})';
       }
@@ -396,6 +400,10 @@ class StatementImporter {
           );
         }
         notes = '$notes, ${unknown.length} categories from the model';
+      } on OpenAiModelUnavailableException {
+        // Not a passing failure: every import would lose its categories until
+        // the model is changed, so the caller proposes another one.
+        rethrow;
       } on OpenAiException catch (e) {
         notes = '$notes, model unavailable (${e.message}); ${unknown.length} rows need a category';
       }

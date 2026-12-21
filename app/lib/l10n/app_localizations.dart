@@ -610,6 +610,60 @@ abstract class AppLocalizations {
   /// **'Model'**
   String get openAiModel;
 
+  /// No description provided for @openAiModelRetired.
+  ///
+  /// In en, this message translates to:
+  /// **'{model}: no longer offered by OpenAI, tap to choose another'**
+  String openAiModelRetired(String model);
+
+  /// No description provided for @openAiModelRecommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get openAiModelRecommended;
+
+  /// No description provided for @openAiModelCheapest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheapest, simpler texts only'**
+  String get openAiModelCheapest;
+
+  /// No description provided for @openAiModelOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other model…'**
+  String get openAiModelOther;
+
+  /// No description provided for @openAiModelOtherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Model ID as OpenAI names it, e.g. gpt-6.1-terra'**
+  String get openAiModelOtherHint;
+
+  /// No description provided for @modelUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Model not available'**
+  String get modelUnavailableTitle;
+
+  /// No description provided for @modelUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenAI does not offer {model} (any more). Choose a model to use from now on; the import runs again with it.'**
+  String modelUnavailableBody(String model);
+
+  /// No description provided for @modelUnavailableChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking which models your key can use…'**
+  String get modelUnavailableChecking;
+
+  /// No description provided for @modelUnavailableNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the suggested models is available for your key. Enter a model under Settings → OpenAI.'**
+  String get modelUnavailableNone;
+
   /// No description provided for @settingsEngine.
   ///
   /// In en, this message translates to:
