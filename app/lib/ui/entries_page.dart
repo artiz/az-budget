@@ -403,15 +403,15 @@ class _QuickTileChip extends StatelessWidget {
     final color = categoryColor(tile.category, Theme.of(context).brightness, hex: cat?.color);
     return Material(
       color: scheme.surface,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AzShape.surface),
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AzShape.surface),
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AzShape.surface),
             border: Border(
               top: BorderSide(color: color, width: 3),
               left: BorderSide(color: scheme.outline),

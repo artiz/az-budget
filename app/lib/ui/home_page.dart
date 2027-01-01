@@ -83,16 +83,7 @@ class _HomePageState extends State<HomePage> {
           ? AppBar(
               title: Row(
                 children: [
-                  Container(
-                    width: 28,
-                    height: 20,
-                    decoration: BoxDecoration(color: const Color(0xFF15151A), borderRadius: BorderRadius.circular(5)),
-                    alignment: Alignment.center,
-                    child: const Text(
-                      'AZ',
-                      style: TextStyle(color: Color(0xFFFF2E7E), fontSize: 11, fontWeight: FontWeight.w800),
-                    ),
-                  ),
+                  const AzBadge(),
                   const SizedBox(width: 10),
                   // Shortens on narrow phones instead of running under the buttons.
                   Flexible(child: Text(l.appTitle, maxLines: 1, overflow: TextOverflow.ellipsis)),

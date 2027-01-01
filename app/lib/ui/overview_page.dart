@@ -696,7 +696,7 @@ class _StatCard extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AzShape.surface),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -842,7 +842,7 @@ class _CategoryRow extends StatelessWidget {
                 if (onEditPlan != null)
                   InkWell(
                     onTap: onEditPlan,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(AzShape.surface),
                     child: Padding(
                       padding: const EdgeInsets.only(left: 8, top: 2, bottom: 2),
                       child: Icon(Icons.edit_outlined, size: 32, color: scheme.onSurfaceVariant),

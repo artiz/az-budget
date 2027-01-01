@@ -104,8 +104,8 @@ const Map<String, IconData> categoryIcons = {
 
 /// The colours offered in the category editor.
 const List<Color> categoryPalette = [
-  Color(0xFFFF2E7E),
-  Color(0xFFD6105E),
+  Color(0xFFC92D17),
+  Color(0xFFF0B323),
   Color(0xFFE0453A),
   Color(0xFFF08A24),
   Color(0xFFD9A400),
@@ -209,14 +209,14 @@ class CategoryDot extends StatelessWidget {
   }
 }
 
-/// Colour of an amount: income green, expenses over the entry limits pink.
+/// Colour of an amount: income green, expenses over the entry limits red.
 Color amountColor(BuildContext context, BudgetEntry e, BudgetService budget) {
   final scheme = Theme.of(context).colorScheme;
   final cat = budget.file?.category(e.category);
   if (cat?.isTransfer ?? false) return scheme.onSurfaceVariant;
   if (e.amount < 0) return scheme.tertiary;
   final limits = budget.entryLimits;
-  if (limits.length >= 3 && e.amount >= limits[2]) return AzColors.pinkInk;
+  if (limits.length >= 3 && e.amount >= limits[2]) return Theme.of(context).brightness == Brightness.dark ? AzColors.redDark : AzColors.redDeep;
   if (limits.length >= 2 && e.amount >= limits[1]) return scheme.primary;
   if (limits.isNotEmpty && e.amount >= limits[0]) return scheme.primary;
   return scheme.onSurface;
@@ -245,7 +245,7 @@ class EntryTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: zebra ? scheme.surfaceContainerLow : null,
-        border: dayStart ? Border(top: BorderSide(color: scheme.outline, width: 2)) : null,
+        border: dayStart ? Border(top: BorderSide(color: scheme.outline)) : null,
       ),
       // Its own (transparent) Material: the row's shading would hide the ink otherwise.
       child: Material(
@@ -352,7 +352,7 @@ class SyncStatusBar extends StatelessWidget {
                   child: DropdownButton<int>(
                     value: budget.year,
                     isDense: true,
-                    style: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: scheme.onSurface),
+                    style: TextStyle(fontFamily: azFont, fontSize: 13, fontWeight: FontWeight.w600, color: scheme.onSurface, fontFeatures: const [FontFeature.tabularFigures()]),
                     items: [for (final f in budget.yearFiles) DropdownMenuItem(value: f.year, child: Text('${f.year}'))],
                     onChanged: (y) => y == null ? null : budget.selectYear(y),
                   ),
@@ -361,6 +361,27 @@ class SyncStatusBar extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The "AZ" mark next to the app name: white on the red square, as the
+/// site's buttons.
+class AzBadge extends StatelessWidget {
+  const AzBadge({super.key, this.height = 20});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: height * 1.4,
+      height: height,
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(AzShape.control)),
+      alignment: Alignment.center,
+      child: Text(
+        'AZ',
+        style: TextStyle(color: Theme.of(context).colorScheme.onPrimary, fontSize: height * 0.55, fontWeight: FontWeight.w900, height: 1),
+      ),
     );
   }
 }

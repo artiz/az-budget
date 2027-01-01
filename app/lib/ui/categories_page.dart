@@ -4,6 +4,7 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../app.dart';
 import '../budget/budget_file.dart';
 import '../budget/budget_service.dart';
@@ -70,7 +71,7 @@ class _IconBadge extends StatelessWidget {
       height: 40,
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AzShape.surface),
         border: Border(top: BorderSide(color: color, width: 3)),
       ),
       alignment: Alignment.center,
@@ -233,15 +234,15 @@ class _Choice extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: selected ? scheme.primaryContainer : scheme.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AzShape.surface),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AzShape.surface),
         child: Container(
           constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(AzShape.surface),
             border: Border.all(color: selected ? scheme.primary : Colors.transparent, width: 2),
           ),
           alignment: Alignment.center,
