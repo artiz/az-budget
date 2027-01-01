@@ -4,7 +4,8 @@ in the azsw.dev palette, with small corner radii.
 
     python3 tools/make_icon.py      # needs Pillow
 
-Writes app/assets/icon/icon.png (1024, also the Play Store source), the
+Writes app/assets/icon/icon.png (1024), app/distribution/play-icon-512.png
+(the Play Store listing icon, uploaded by hand), the
 legacy app/android/.../mipmap-*/ic_launcher.png and the adaptive icon's
 ic_launcher_foreground.png / ic_launcher_background.png (108 dp canvas,
 the wallet inside the 66 dp safe zone). The "AZ" is set in Jost Black from
@@ -41,9 +42,11 @@ def wallet(size: int, scale: float, offset: tuple[float, float], background: tup
         return [(x0 + ox) * k, (y0 + oy) * k, (x1 + ox) * k, (y1 + oy) * k]
 
     r_card = 22 * k  # was ~80: "sharp rounds"
-    # Body, then the red flap over its top part (rounded on top only).
+    # Body, then the red flap over its top part (rounded on top only): a
+    # band of 64, a third of the old flap's 191, so the black body carries
+    # the icon; "AZ" and the clasp stay centred on the body (310..777).
     d.rounded_rectangle(box(143, 246, 880, 777), radius=r_card, fill=INK)
-    d.rounded_rectangle(box(143, 246, 880, 437), radius=r_card, fill=RED, corners=(True, True, False, False))
+    d.rounded_rectangle(box(143, 246, 880, 310), radius=r_card, fill=RED, corners=(True, True, False, False))
     # Clasp: a dark tile with the red dot.
     d.rounded_rectangle(box(667, 468, 858, 628), radius=8 * k, fill=CLASP)
     cx, cy, rr = 762.5 + ox, 548 + oy, 28
@@ -64,6 +67,9 @@ def main() -> None:
     # The full icon: wallet on paper (store, legacy launcher).
     full = wallet(1024, 1.0, (0, 0), PAPER)
     full.save(APP / "assets/icon/icon.png")
+    # The Play Store listing icon is uploaded by hand (Play Console → Store
+    # presence → Main store listing): 512 x 512, 32-bit PNG.
+    full.resize((512, 512), Image.LANCZOS).save(APP / "distribution/play-icon-512.png")
     legacy = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
     adaptive = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
     for density, px in legacy.items():
