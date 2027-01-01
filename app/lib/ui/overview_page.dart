@@ -33,6 +33,28 @@ class _OverviewPageState extends State<OverviewPage> {
   int? _month;
   final Set<String> _expanded = {};
 
+  /// The other year's file last shown, kept while its next read is on the
+  /// way: fileForYear is async and returns a new Future on every rebuild,
+  /// and showing the spinner in between dropped the list and its scroll
+  /// position on every tap (expanding a row jumped to the top).
+  (int, BudgetFile)? _shownOther;
+
+  /// The last summary of each previous year, shown while a sync reads it
+  /// anew: without it the previous-year column, its rows and the income
+  /// table vanished for a moment and pulled a scrolled list up.
+  final Map<int, YearSummary> _summaries = {};
+
+  YearSummary? _summary(int y, AsyncSnapshot<YearSummary?> snap) {
+    if (snap.connectionState != ConnectionState.done) return snap.data ?? _summaries[y];
+    final d = snap.data;
+    if (d == null) {
+      _summaries.remove(y); // no file for that year (any more)
+    } else {
+      _summaries[y] = d;
+    }
+    return d;
+  }
+
   /// Open or close an expandable row ([key] as in [_expanded]).
   void _toggle(String key) => setState(() => _expanded.contains(key) ? _expanded.remove(key) : _expanded.add(key));
 
@@ -62,7 +84,9 @@ class _OverviewPageState extends State<OverviewPage> {
         return FutureBuilder<BudgetFile?>(
           future: budget.fileForYear(year),
           builder: (context, snap) {
+            final shown = _shownOther;
             if (snap.connectionState != ConnectionState.done) {
+              if (shown != null && shown.$1 == year) return _build(context, year, shown.$2);
               return Scaffold(
                 appBar: AppBar(title: Text(l.tabOverview)),
                 body: const Center(child: CircularProgressIndicator()),
@@ -75,6 +99,7 @@ class _OverviewPageState extends State<OverviewPage> {
                 body: EmptyHint(icon: Icons.insights_outlined, text: snap.error?.toString() ?? l.noFileLoaded),
               );
             }
+            _shownOther = (year, f);
             return _build(context, year, f);
           },
         );
@@ -188,6 +213,8 @@ class _OverviewPageState extends State<OverviewPage> {
         child: yearMode
             ? _yearBody(context, year, file, all)
             : ListView(
+                // Keeps the scroll offset if the list is ever built anew.
+                key: PageStorageKey('overview-month-$year-$month'),
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                 children: [
                   Row(
@@ -311,6 +338,7 @@ extension _YearView on _OverviewPageState {
     double avg(double v) => v / monthsSoFar;
     String label(int m) => DateFormat.MMM(locale.toString()).format(DateTime(year, m));
     return ListView(
+      key: PageStorageKey('overview-year-$year'),
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
       children: [
         Row(
@@ -337,7 +365,7 @@ extension _YearView on _OverviewPageState {
             categories: file.expenseCategoriesByName,
             actual: byCategory,
             plan: planByCategory,
-            previous: snap.data?.byCategory,
+            previous: _summary(year - 1, snap)?.byCategory,
             total: expenses,
             planTotal: planYear,
             avg: avg,
@@ -354,7 +382,7 @@ extension _YearView on _OverviewPageState {
         FutureBuilder<YearSummary?>(
           future: budget.yearSummary(year - 1),
           builder: (context, snap) {
-            final prevIncome = snap.data?.incomeByCategory;
+            final prevIncome = _summary(year - 1, snap)?.incomeByCategory;
             final cats = file.incomeCategoriesByName;
             final any = cats.any((c) => (incomeByCategory[c.name] ?? 0) != 0 || (planByCategory[c.name] ?? 0) != 0 || (prevIncome?[c.name] ?? 0) != 0);
             if (!any) return const SizedBox.shrink();
