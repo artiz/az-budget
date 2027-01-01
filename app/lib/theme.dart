@@ -69,7 +69,8 @@ IconData limitIcon(LimitLevel level) => switch (level) {
 const String azFont = 'Jost';
 
 /// Digits of equal width everywhere, so amounts line up in every list and
-/// table (Jost's default digits are proportional).
+/// table (Jost's default digits are proportional). Text is a step heavier
+/// than Material's defaults: Jost 400 reads lighter than Inter did.
 TextTheme _tabular(TextTheme t) {
   TextStyle? f(TextStyle? s) => s?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
   return t.copyWith(
@@ -80,14 +81,14 @@ TextTheme _tabular(TextTheme t) {
     headlineMedium: f(t.headlineMedium)?.copyWith(fontWeight: FontWeight.w900),
     headlineSmall: f(t.headlineSmall)?.copyWith(fontWeight: FontWeight.w700),
     titleLarge: f(t.titleLarge)?.copyWith(fontWeight: FontWeight.w700),
-    titleMedium: f(t.titleMedium),
-    titleSmall: f(t.titleSmall),
-    bodyLarge: f(t.bodyLarge),
-    bodyMedium: f(t.bodyMedium),
-    bodySmall: f(t.bodySmall),
+    titleMedium: f(t.titleMedium)?.copyWith(fontWeight: FontWeight.w600),
+    titleSmall: f(t.titleSmall)?.copyWith(fontWeight: FontWeight.w600),
+    bodyLarge: f(t.bodyLarge)?.copyWith(fontWeight: FontWeight.w500),
+    bodyMedium: f(t.bodyMedium)?.copyWith(fontWeight: FontWeight.w500),
+    bodySmall: f(t.bodySmall)?.copyWith(fontWeight: FontWeight.w500),
     labelLarge: f(t.labelLarge)?.copyWith(fontWeight: FontWeight.w700),
-    labelMedium: f(t.labelMedium),
-    labelSmall: f(t.labelSmall),
+    labelMedium: f(t.labelMedium)?.copyWith(fontWeight: FontWeight.w600),
+    labelSmall: f(t.labelSmall)?.copyWith(fontWeight: FontWeight.w600),
   );
 }
 

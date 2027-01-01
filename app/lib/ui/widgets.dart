@@ -222,6 +222,10 @@ Color amountColor(BuildContext context, BudgetEntry e, BudgetService budget) {
   return scheme.onSurface;
 }
 
+/// Text in the booking list is this much larger than the app's small text
+/// (the list is what the app is read for; Jost reads smaller than Inter).
+const double entryListScale = 1.3;
+
 class EntryTile extends StatelessWidget {
   const EntryTile({super.key, required this.entry, this.onTap, this.onLongPress, this.trailing, this.zebra = false, this.dayStart = false});
   final BudgetEntry entry;
@@ -255,7 +259,7 @@ class EntryTile extends StatelessWidget {
           onLongPress: onLongPress,
           dense: true,
           leading: SizedBox(
-            width: 44,
+            width: 44 * entryListScale,
             // Shrinks instead of overflowing with a large system font size.
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -264,10 +268,10 @@ class EntryTile extends StatelessWidget {
                 children: [
                   Text(
                     dateDm(entry.date),
-                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 12 * entryListScale, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
-                  Icon(categoryIcon(cat, entry.category), size: 16, color: color),
+                  Icon(categoryIcon(cat, entry.category), size: 16 * entryListScale, color: color),
                 ],
               ),
             ),
@@ -276,13 +280,14 @@ class EntryTile extends StatelessWidget {
             entry.description.isEmpty ? entry.category : entry.description,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontWeight: FontWeight.w500, fontStyle: isTransfer ? FontStyle.italic : null, color: isTransfer ? scheme.onSurfaceVariant : null),
+            // 13 is the dense ListTile's title size.
+            style: TextStyle(fontSize: 13 * entryListScale, fontWeight: FontWeight.w600, fontStyle: isTransfer ? FontStyle.italic : null, color: isTransfer ? scheme.onSurfaceVariant : null),
           ),
           subtitle: Text(
             [entry.category, if (entry.note.isNotEmpty) oneLine(entry.note)].join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 12 * entryListScale, fontWeight: FontWeight.w500, color: scheme.onSurfaceVariant),
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -290,11 +295,11 @@ class EntryTile extends StatelessWidget {
               if (entry.isPending)
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: Icon(Icons.cloud_upload_outlined, size: 16, color: scheme.onSurfaceVariant),
+                  child: Icon(Icons.cloud_upload_outlined, size: 16 * entryListScale, color: scheme.onSurfaceVariant),
                 ),
               Text(
                 euro(entry.amount),
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: amountColor(context, entry, budget), fontFeatures: const [FontFeature.tabularFigures()]),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15 * entryListScale, color: amountColor(context, entry, budget), fontFeatures: const [FontFeature.tabularFigures()]),
               ),
               ?trailing,
             ],
