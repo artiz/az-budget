@@ -114,6 +114,15 @@ class StatementImporter {
 
   /// The text is a known single payment document or a statement with rows:
   /// both are read without the model (it only names unknown categories).
+  /// The years whose bookings an import of [text] is compared with: the
+  /// years of the statement's dates, the loaded year, and the year before it
+  /// (a December statement read in January; the category history of the
+  /// past year when the new file is still empty).
+  static Set<int> yearsToMatch(String text, {int? loadedYear}) => {
+        for (final b in StatementRows.parse(text)) b.date.year,
+        if (loadedYear != null) ...[loadedYear, loadedYear - 1],
+      };
+
   bool readsWithoutModel(String text) => _readTemplate(text) != null || StatementRows.looksLikeStatement(text);
 
   /// A template's booking from [text]. Learned templates are left out for

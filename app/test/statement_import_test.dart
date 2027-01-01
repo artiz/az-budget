@@ -132,4 +132,46 @@ Refund  03/09/2026  5,00
       expect(r.notes, contains('model unavailable'));
     });
   });
+
+  group('a statement across the year end', () {
+    // Erste layout, names and amounts invented: December 2026 and a value
+    // date in January 2027, as on a statement downloaded on New Year's Day.
+    const statement = '''
+Kontoauszug  Nr. 001/2027
+Buchungstext/Booking Text  Valuta/Value  Beträge/Amounts in EUR
+SPAR  2362 K1 23.12. 19:03  23.12.2026  87,23-
+E-COMM  12,90 AT K1 05.12. 18:19  06.12.2026  12,90-
+POS  41,90 AT K1 29.12. 19:56  31.12.2026  41,90-
+E-COMM  15,99 NL K1 31.12. 00:00  01.01.2027  15,99-
+NETFLIX.COM LOS GATOS
+''';
+    final booked = [
+      BudgetEntry(date: DateTime(2026, 12, 23), category: 'Lebensmittel', description: 'Spar', amount: 87.23),
+      BudgetEntry(date: DateTime(2026, 12, 30), category: 'Lebensmittel', description: 'Restaurant', amount: 41.90),
+      BudgetEntry(date: DateTime(2026, 12, 31), category: 'Kinder', description: 'Netflix', amount: 15.99),
+    ];
+
+    test('the years to compare with come from the dates and the loaded year', () {
+      expect(StatementImporter.yearsToMatch(statement, loadedYear: 2027), {2026, 2027});
+      expect(StatementImporter.yearsToMatch(statement), {2026, 2027});
+      expect(StatementImporter.yearsToMatch('free text without dates', loadedYear: 2027), {2027, 2026});
+    });
+
+    test('bookings in last year\'s file are duplicates, also across the year end', () async {
+      final importer = StatementImporter(client: null, categories: categories, existing: booked, now: DateTime(2027, 1, 1));
+      final r = await importer.import(statement, sourceDescription: 'test');
+      final byAmount = {for (final p in r.proposals) p.entry.amount: p};
+      expect(byAmount[87.23]!.duplicateOf, same(booked[0]));
+      expect(byAmount[41.90]!.duplicateOf, same(booked[1]), reason: 'value date 31.12., booked on 30.12.');
+      expect(byAmount[15.99]!.duplicateOf, same(booked[2]), reason: 'value date 01.01.2027, booked on 31.12.2026');
+      expect(byAmount[15.99]!.entry.date, DateTime(2027, 1, 1));
+      expect(byAmount[12.90]!.duplicateOf, isNull);
+    });
+
+    test('compared with the new year only (the bug), nothing is found', () async {
+      final importer = StatementImporter(client: null, categories: categories, existing: const [], now: DateTime(2027, 1, 1));
+      final r = await importer.import(statement, sourceDescription: 'test');
+      expect(r.proposals.where((p) => p.duplicateOf != null), isEmpty);
+    });
+  });
 }

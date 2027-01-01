@@ -863,6 +863,29 @@ class BudgetService extends ChangeNotifier {
   // A static method: the closure sent to the isolate must not capture `this`.
   static Future<YearSummary> _summarizeInIsolate(Uint8List bytes, int y) => Isolate.run(() => YearSummary.of(BudgetFile.open(bytes, yearHint: y)));
 
+  /// Entries of every year in [years] that has a file (file rows and queued
+  /// ones; the loaded year from memory), oldest first. An import compares
+  /// against these: a statement from December read in January must find the
+  /// bookings already in last year's file.
+  Future<List<BudgetEntry>> entriesForYears(Iterable<int> years) async {
+    final out = <BudgetEntry>[];
+    for (final y in years.toSet()) {
+      if (y == year && file != null) {
+        out.addAll(entries);
+        continue;
+      }
+      BudgetFile? f;
+      try {
+        f = await fileForYear(y);
+      } catch (_) {
+        f = null; // an unreadable other year must not stop the import
+      }
+      if (f != null) out.addAll(entriesForYear(y, f));
+    }
+    out.sort((a, b) => a.date.compareTo(b.date));
+    return out;
+  }
+
   /// File entries plus queued ones for [y], oldest first.
   List<BudgetEntry> entriesForYear(int y, BudgetFile f) {
     final out = <BudgetEntry>[...f.entries, ...pending.where((e) => e.date.year == y)];
