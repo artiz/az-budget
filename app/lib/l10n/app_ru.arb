@@ -1,6 +1,7 @@
 {
   "@@locale": "ru",
   "appTitle": "AZ Budget",
+  "homeTitle": "Budget",
   "tabEntries": "Записи",
   "tabOverview": "Обзор",
   "tabSettings": "Настройки",

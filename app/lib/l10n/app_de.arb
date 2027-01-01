@@ -1,6 +1,7 @@
 {
   "@@locale": "de",
   "appTitle": "AZ Budget",
+  "homeTitle": "Budget",
   "tabEntries": "Buchungen",
   "tabOverview": "Übersicht",
   "tabSettings": "Einstellungen",

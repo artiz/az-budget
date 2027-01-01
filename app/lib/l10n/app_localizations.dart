@@ -106,6 +106,12 @@ abstract class AppLocalizations {
   /// **'AZ Budget'**
   String get appTitle;
 
+  /// Home screen title next to the AZ logo, which already says AZ.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get homeTitle;
+
   /// No description provided for @tabEntries.
   ///
   /// In en, this message translates to:

@@ -1,6 +1,10 @@
 {
   "@@locale": "en",
   "appTitle": "AZ Budget",
+  "homeTitle": "Budget",
+  "@homeTitle": {
+    "description": "Home screen title next to the AZ logo, which already says AZ."
+  },
   "tabEntries": "Entries",
   "tabOverview": "Overview",
   "tabSettings": "Settings",

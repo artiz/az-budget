@@ -13,6 +13,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'AZ Budget';
 
   @override
+  String get homeTitle => 'Budget';
+
+  @override
   String get tabEntries => 'Entries';
 
   @override

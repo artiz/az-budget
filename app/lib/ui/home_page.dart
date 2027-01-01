@@ -86,7 +86,8 @@ class _HomePageState extends State<HomePage> {
                   const AzBadge(),
                   const SizedBox(width: 10),
                   // Shortens on narrow phones instead of running under the buttons.
-                  Flexible(child: Text(l.appTitle, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  // The badge already says AZ.
+                  Flexible(child: Text(l.homeTitle, maxLines: 1, overflow: TextOverflow.ellipsis)),
                 ],
               ),
               actions: [
