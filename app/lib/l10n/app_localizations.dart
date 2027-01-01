@@ -1573,8 +1573,14 @@ abstract class AppLocalizations {
   /// No description provided for @yearByCategory.
   ///
   /// In en, this message translates to:
-  /// **'By category: actual / Ø month · plan / previous year'**
+  /// **'Expenses by category: actual / Ø month · plan / previous year'**
   String get yearByCategory;
+
+  /// No description provided for @yearIncomeByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Income by category: actual / Ø month · plan / previous year'**
+  String get yearIncomeByCategory;
 
   /// No description provided for @monthlyAverage.
   ///

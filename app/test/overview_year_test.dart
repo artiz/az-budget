@@ -47,18 +47,42 @@ void main() {
     // The previous year is read in an isolate: real time, outside the fake clock.
     await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 1)));
     await tester.pumpAndSettle();
-    expect(find.text('Nach Kategorie: Ist / Ø Monat · Plan / Vorjahr'), findsOneWidget);
+    expect(find.text('Ausgaben nach Kategorie: Ist / Ø Monat · Plan / Vorjahr'), findsOneWidget);
     expect(find.text('Nach Monat (antippen öffnet den Monat)'), findsNothing, reason: 'rows start closed');
 
     // Columns: Ist over the monthly average, Plan over the previous year.
-    expect(find.text('Ist / Ø Monat'), findsOneWidget);
-    expect(find.text('Plan / Vorjahr'), findsOneWidget);
+    expect(find.text('Ist / Ø Monat'), findsNWidgets(2), reason: 'expenses and income tables');
+    expect(find.text('Plan / Vorjahr'), findsNWidgets(2));
     // The average is over the months so far: April 2026 is the 4th month.
     final food = budget.entries.where((e) => e.category == 'Lebensmittel').fold(0.0, (s, e) => s + e.amount);
     expect(find.text(euroShort(food)), findsNWidgets(2), reason: 'Ist, and Vorjahr from the same-content 2025 file');
     expect(find.text(euroShort(food / 4)), findsOneWidget);
     final allExpenses = [for (var m = 1; m <= 12; m++) budget.monthExpenses(m)].fold(0.0, (s, v) => s + v);
     expect(find.text(euroShort(allExpenses / 4)), findsOneWidget, reason: 'the total row has its average too');
+
+    // Income has a table of its own, amounts positive (stored negative).
+    expect(find.text('Einnahmen nach Kategorie: Ist / Ø Monat · Plan / Vorjahr'), findsOneWidget);
+    final incomeCats = budget.categories.where((c) => c.isIncome).map((c) => c.name).toSet();
+    final incomeEntries = budget.entries.where((e) => incomeCats.contains(e.category)).toList();
+    expect(incomeEntries, isNotEmpty, reason: 'the fixture has income');
+    final topIncome = incomeEntries.first.category;
+    final topSum = incomeEntries.where((e) => e.category == topIncome).fold(0.0, (s, e) => s - e.amount);
+    expect(topSum, greaterThan(0));
+    expect(find.text(euroShort(topSum)), findsAtLeastNWidgets(2), reason: 'Ist, and Vorjahr from the same-content 2025 file');
+    expect(find.text(euroShort(-topSum)), findsNothing, reason: 'never shown negative');
+    final incomeTotal = incomeEntries.fold(0.0, (s, e) => s - e.amount);
+    expect(find.text(euroShort(incomeTotal / 4)), findsWidgets, reason: 'income total row with its monthly average');
+    // Its breakdown shows positive month amounts too.
+    await tester.tap(find.text(topIncome).last);
+    await tester.pumpAndSettle();
+    final incomeChips = find.byType(ActionChip);
+    expect(incomeChips, findsWidgets);
+    for (final chip in tester.widgetList<ActionChip>(incomeChips)) {
+      expect((chip.label as Text).data, isNot(contains('-')), reason: 'income months are positive');
+    }
+    await tester.tap(find.text(topIncome).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(ActionChip), findsNothing);
 
     // Lebensmittel has bookings in Jan, Feb and Mar of the fixture.
     // Tap the name: the middle of an expanded row is its breakdown (chips).
@@ -80,7 +104,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byType(ActionChip), matching: find.textContaining('Feb')));
     await tester.pumpAndSettle();
-    expect(find.text('Nach Kategorie: Ist / Ø Monat · Plan / Vorjahr'), findsNothing, reason: 'the month view is open');
+    expect(find.text('Ausgaben nach Kategorie: Ist / Ø Monat · Plan / Vorjahr'), findsNothing, reason: 'the month view is open');
     final month = tester.widget<DropdownButton<int>>(find.byType(DropdownButton<int>).last);
     expect(month.value, 2);
 

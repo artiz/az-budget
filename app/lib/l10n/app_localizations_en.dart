@@ -887,7 +887,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yearByCategory =>
-      'By category: actual / Ø month · plan / previous year';
+      'Expenses by category: actual / Ø month · plan / previous year';
+
+  @override
+  String get yearIncomeByCategory =>
+      'Income by category: actual / Ø month · plan / previous year';
 
   @override
   String get monthlyAverage => 'Ø month';

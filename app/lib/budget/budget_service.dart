@@ -38,26 +38,33 @@ const String xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadshe
 
 /// Totals of a year's expense bookings, by category and overall.
 class YearSummary {
-  const YearSummary({required this.expenses, required this.income, required this.byCategory});
+  const YearSummary({required this.expenses, required this.income, required this.byCategory, this.incomeByCategory = const {}});
   final double expenses;
   final double income;
+
+  /// Expenses per category.
   final Map<String, double> byCategory;
+
+  /// Income per category, positive.
+  final Map<String, double> incomeByCategory;
 
   static YearSummary of(BudgetFile f) {
     var expenses = 0.0;
     var income = 0.0;
     final by = <String, double>{};
+    final incomeBy = <String, double>{};
     for (final e in f.entries) {
       final cat = f.category(e.category);
       if (cat == null) continue;
       if (cat.isIncome) {
         income += -e.amount;
+        incomeBy[e.category] = (incomeBy[e.category] ?? 0) - e.amount;
       } else if (cat.isExpense) {
         expenses += e.amount;
         by[e.category] = (by[e.category] ?? 0) + e.amount;
       }
     }
-    return YearSummary(expenses: expenses, income: income, byCategory: by);
+    return YearSummary(expenses: expenses, income: income, byCategory: by, incomeByCategory: incomeBy);
   }
 }
 

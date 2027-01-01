@@ -298,6 +298,11 @@ extension _YearView on _OverviewPageState {
     for (final p in file.overview.plan.entries) {
       planByCategory[p.key] = p.value.$2.fold(0.0, (s, v) => s + (v ?? 0));
     }
+    // Income per category, positive (income rows are stored negative).
+    final incomeByCategory = <String, double>{};
+    for (final e in all) {
+      if (file.category(e.category)?.isIncome ?? false) incomeByCategory[e.category] = (incomeByCategory[e.category] ?? 0) - e.amount;
+    }
     final saldo = income - expenses;
     // The monthly average is over the months so far: the current year up to
     // and including this month, a past (or future) year over all twelve.
@@ -327,48 +332,116 @@ extension _YearView on _OverviewPageState {
         FutureBuilder<YearSummary?>(
           // The previous year is parsed once, off the UI thread (see BudgetService.yearSummary).
           future: budget.yearSummary(year - 1),
+          builder: (context, snap) => _yearTable(
+            context,
+            categories: file.expenseCategoriesByName,
+            actual: byCategory,
+            plan: planByCategory,
+            previous: snap.data?.byCategory,
+            total: expenses,
+            planTotal: planYear,
+            avg: avg,
+            keyPrefix: 'year',
+            entriesOf: (name) => all.where((e) => e.category == name).toList(),
+            monthLabel: label,
+            year: year,
+            // Spending above the plan is what the table warns about.
+            overIsBad: true,
+          ),
+        ),
+        // Income had the stat card only; its table follows the expenses',
+        // shown when the year (or its plan, or the year before) has any.
+        FutureBuilder<YearSummary?>(
+          future: budget.yearSummary(year - 1),
           builder: (context, snap) {
-            final prev = snap.data;
-            final prevBy = prev?.byCategory ?? const <String, double>{};
-            final prevTotal = prev?.expenses ?? 0.0;
-            final rows = [
-              for (final c in file.expenseCategoriesByName)
-                if ((byCategory[c.name] ?? 0) != 0 || (planByCategory[c.name] ?? 0) != 0 || (prevBy[c.name] ?? 0) != 0) c.name,
-            ];
-            return Card(
-              child: Column(
-                children: [
-                  _YearRow(name: '', actual: l.actual, average: l.monthlyAverage, plan: l.planLabel, previous: prev == null ? null : l.previousYear, header: true),
-                  for (final name in rows)
-                    _YearRow(
-                      name: name,
-                      actual: euroShort(byCategory[name] ?? 0),
-                      average: euroShort(avg(byCategory[name] ?? 0)),
-                      plan: (planByCategory[name] ?? 0) > 0 ? euroShort(planByCategory[name]!) : '–',
-                      previous: prev == null ? null : euroShort(prevBy[name] ?? 0),
-                      over: (planByCategory[name] ?? 0) > 0 && (byCategory[name] ?? 0) > planByCategory[name]!,
-                      // Keys apart from the month view's, which shares the set.
-                      expanded: _expanded.contains('year\u0000$name'),
-                      onTap: () => _toggle('year\u0000$name'),
-                      breakdown: _expanded.contains('year\u0000$name')
-                          ? _YearCategoryBreakdown(entries: all.where((e) => e.category == name).toList(), monthLabel: label, onMonth: (m) => _openMonth(year, m))
-                          : null,
-                    ),
-                  const Divider(),
-                  _YearRow(
-                    name: l.total,
-                    actual: euroShort(expenses),
-                    average: euroShort(avg(expenses)),
-                    plan: planYear > 0 ? euroShort(planYear) : '–',
-                    previous: prev == null ? null : euroShort(prevTotal),
-                    bold: true,
-                  ),
-                ],
-              ),
+            final prevIncome = snap.data?.incomeByCategory;
+            final cats = file.incomeCategoriesByName;
+            final any = cats.any((c) => (incomeByCategory[c.name] ?? 0) != 0 || (planByCategory[c.name] ?? 0) != 0 || (prevIncome?[c.name] ?? 0) != 0);
+            if (!any) return const SizedBox.shrink();
+            final incomePlan = {for (final c in cats) c.name: planByCategory[c.name] ?? 0.0};
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SectionTitle(l.yearIncomeByCategory),
+                _yearTable(
+                  context,
+                  categories: cats,
+                  actual: incomeByCategory,
+                  plan: incomePlan,
+                  previous: prevIncome,
+                  total: income,
+                  planTotal: incomePlan.values.fold(0.0, (s, v) => s + v),
+                  avg: avg,
+                  keyPrefix: 'income',
+                  entriesOf: (name) => all.where((e) => e.category == name).toList(),
+                  monthLabel: label,
+                  year: year,
+                  overIsBad: false,
+                  sign: -1,
+                ),
+              ],
             );
           },
         ),
       ],
+    );
+  }
+
+  /// A year table by category: actual over the monthly average, plan over
+  /// the previous year, a total row; a tap on a category shows its months
+  /// and descriptions. [sign] -1 shows income (stored negative) as positive.
+  Widget _yearTable(
+    BuildContext context, {
+    required List<BudgetCategory> categories,
+    required Map<String, double> actual,
+    required Map<String, double> plan,
+    required Map<String, double>? previous,
+    required double total,
+    required double planTotal,
+    required double Function(double) avg,
+    required String keyPrefix,
+    required List<BudgetEntry> Function(String name) entriesOf,
+    required String Function(int month) monthLabel,
+    required int year,
+    required bool overIsBad,
+    int sign = 1,
+  }) {
+    final l = AppLocalizations.of(context);
+    final prevTotal = previous?.values.fold(0.0, (s, v) => s + v) ?? 0.0;
+    final rows = [
+      for (final c in categories)
+        if ((actual[c.name] ?? 0) != 0 || (plan[c.name] ?? 0) != 0 || (previous?[c.name] ?? 0) != 0) c.name,
+    ];
+    return Card(
+      child: Column(
+        children: [
+          _YearRow(name: '', actual: l.actual, average: l.monthlyAverage, plan: l.planLabel, previous: previous == null ? null : l.previousYear, header: true),
+          for (final name in rows)
+            _YearRow(
+              name: name,
+              actual: euroShort(actual[name] ?? 0),
+              average: euroShort(avg(actual[name] ?? 0)),
+              plan: (plan[name] ?? 0) > 0 ? euroShort(plan[name]!) : '–',
+              previous: previous == null ? null : euroShort(previous[name] ?? 0),
+              over: overIsBad && (plan[name] ?? 0) > 0 && (actual[name] ?? 0) > plan[name]!,
+              // Keys apart from the month view's, which shares the set.
+              expanded: _expanded.contains('$keyPrefix\u0000$name'),
+              onTap: () => _toggle('$keyPrefix\u0000$name'),
+              breakdown: _expanded.contains('$keyPrefix\u0000$name')
+                  ? _YearCategoryBreakdown(entries: entriesOf(name), monthLabel: monthLabel, onMonth: (m) => _openMonth(year, m), sign: sign)
+                  : null,
+            ),
+          const Divider(),
+          _YearRow(
+            name: l.total,
+            actual: euroShort(total),
+            average: euroShort(avg(total)),
+            plan: planTotal > 0 ? euroShort(planTotal) : '–',
+            previous: previous == null ? null : euroShort(prevTotal),
+            bold: true,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -470,8 +543,11 @@ class _YearRow extends StatelessWidget {
 /// opens that month, where the row expands down to single bookings), then
 /// the descriptions with count and sum, largest first.
 class _YearCategoryBreakdown extends StatelessWidget {
-  const _YearCategoryBreakdown({required this.entries, required this.monthLabel, required this.onMonth});
+  const _YearCategoryBreakdown({required this.entries, required this.monthLabel, required this.onMonth, this.sign = 1});
   final List<BudgetEntry> entries;
+
+  /// -1 for income, stored negative and shown positive.
+  final int sign;
   final String Function(int month) monthLabel;
   final void Function(int month) onMonth;
 
@@ -495,10 +571,10 @@ class _YearCategoryBreakdown extends StatelessWidget {
     final byMonth = <int, double>{};
     final groups = <String, (String, int, double)>{};
     for (final e in entries) {
-      byMonth[e.month] = (byMonth[e.month] ?? 0) + e.amount;
+      byMonth[e.month] = (byMonth[e.month] ?? 0) + sign * e.amount;
       final key = normalize(e.description.isEmpty ? e.category : e.description);
       final g = groups[key];
-      groups[key] = (e.description.isEmpty ? e.category : e.description, (g?.$2 ?? 0) + 1, (g?.$3 ?? 0) + e.amount);
+      groups[key] = (e.description.isEmpty ? e.category : e.description, (g?.$2 ?? 0) + 1, (g?.$3 ?? 0) + sign * e.amount);
     }
     final months = byMonth.keys.where((m) => byMonth[m] != 0).toList()..sort();
     final sorted = groups.values.toList()..sort((a, b) => b.$3.abs().compareTo(a.$3.abs()));
