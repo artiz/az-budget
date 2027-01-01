@@ -1,6 +1,7 @@
 {
   "@@locale": "ru",
   "appTitle": "AZ Budget",
+  "homeTitle": "Budget",
   "tabEntries": "Записи",
   "tabOverview": "Обзор",
   "tabSettings": "Настройки",
@@ -245,7 +246,8 @@
   "cameraHintHold": "Держите неподвижно…",
   "cameraHintManual": "Нажмите кнопку, чтобы сделать снимок",
   "previousYear": "Прошлый год",
-  "yearByCategory": "По категориям: факт / Ø в месяц · план / прошлый год",
+  "yearByCategory": "Расходы по категориям: факт / Ø в месяц · план / прошлый год",
+  "yearIncomeByCategory": "Доходы по категориям: факт / Ø в месяц · план / прошлый год",
   "monthlyAverage": "Ø в месяц",
   "tilePinned": "Закреплено в быстрых записях (долгое нажатие открепляет)",
   "tileUnpinned": "Откреплено",

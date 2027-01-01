@@ -186,15 +186,15 @@ Future<void> _importText(BuildContext context, String text, {required String sou
   // Rows of a statement and documents a template knows are read without the
   // model; it only names the categories the file cannot, so the import
   // works without a key too.
-  final importer = StatementImporter(
-    client: hasKey ? OpenAiClient(apiKey: key, model: scope.settings.openAiModel) : null,
-    categories: budget.categories,
-    existing: budget.entries,
-    rules: budget.file?.rules ?? const [],
-    homeCurrency: currencyCodeFor(scope.settings.currencySymbol),
-    templates: budget.templates,
-  );
-  if (!hasKey && !importer.readsWithoutModel(text)) {
+  StatementImporter importerWith(List<BudgetEntry> existing) => StatementImporter(
+        client: hasKey ? OpenAiClient(apiKey: key, model: scope.settings.openAiModel) : null,
+        categories: budget.categories,
+        existing: existing,
+        rules: budget.file?.rules ?? const [],
+        homeCurrency: currencyCodeFor(scope.settings.currencySymbol),
+        templates: budget.templates,
+      );
+  if (!hasKey && !importerWith(const []).readsWithoutModel(text)) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.openAiKeyMissing)));
     return;
   }
@@ -206,7 +206,11 @@ Future<void> _importText(BuildContext context, String text, {required String sou
     hint,
     () async {
       try {
-        return await importer.import(
+        // Duplicates and learned categories come from every year the
+        // statement touches, not only the loaded one: a 2026/2027 statement
+        // read on New Year's Day matched nothing before.
+        final existing = await budget.entriesForYears(StatementImporter.yearsToMatch(text, loadedYear: budget.year));
+        return await importerWith(existing).import(
           text,
           sourceDescription: sourceDescription,
           onProgress: (done, total) {

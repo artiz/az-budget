@@ -22,7 +22,8 @@ class WidgetUpdater {
 
   void dispose() => budget.removeListener(update);
 
-  static const _colors = {LimitLevel.ok: 0xFF3BA55D, LimitLevel.warn: 0xFFD9A400, LimitLevel.over: 0xFFFF2E7E};
+  // The dark theme's traffic light: the widget sits on a warm-black card.
+  static const _colors = {LimitLevel.ok: 0xFF4FAE87, LimitLevel.warn: 0xFFF0B323, LimitLevel.over: 0xFFFF765C};
 
   Future<void> update() async {
     if (budget.file == null || budget.state == SyncState.syncing) return;

@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme.dart';
 import '../budget/budget_file.dart';
 import '../budget/budget_service.dart';
 import '../budget/entry_suggest.dart' show DescriptionSuggestion;
@@ -297,7 +298,7 @@ class _EntryFormState extends State<EntryForm> {
                       color: scheme.surfaceContainerHighest,
                       clipBehavior: Clip.antiAlias,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(AzShape.surface),
                         side: BorderSide(color: scheme.outline),
                       ),
                       child: Column(

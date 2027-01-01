@@ -38,26 +38,33 @@ const String xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadshe
 
 /// Totals of a year's expense bookings, by category and overall.
 class YearSummary {
-  const YearSummary({required this.expenses, required this.income, required this.byCategory});
+  const YearSummary({required this.expenses, required this.income, required this.byCategory, this.incomeByCategory = const {}});
   final double expenses;
   final double income;
+
+  /// Expenses per category.
   final Map<String, double> byCategory;
+
+  /// Income per category, positive.
+  final Map<String, double> incomeByCategory;
 
   static YearSummary of(BudgetFile f) {
     var expenses = 0.0;
     var income = 0.0;
     final by = <String, double>{};
+    final incomeBy = <String, double>{};
     for (final e in f.entries) {
       final cat = f.category(e.category);
       if (cat == null) continue;
       if (cat.isIncome) {
         income += -e.amount;
+        incomeBy[e.category] = (incomeBy[e.category] ?? 0) - e.amount;
       } else if (cat.isExpense) {
         expenses += e.amount;
         by[e.category] = (by[e.category] ?? 0) + e.amount;
       }
     }
-    return YearSummary(expenses: expenses, income: income, byCategory: by);
+    return YearSummary(expenses: expenses, income: income, byCategory: by, incomeByCategory: incomeBy);
   }
 }
 
@@ -862,6 +869,29 @@ class BudgetService extends ChangeNotifier {
 
   // A static method: the closure sent to the isolate must not capture `this`.
   static Future<YearSummary> _summarizeInIsolate(Uint8List bytes, int y) => Isolate.run(() => YearSummary.of(BudgetFile.open(bytes, yearHint: y)));
+
+  /// Entries of every year in [years] that has a file (file rows and queued
+  /// ones; the loaded year from memory), oldest first. An import compares
+  /// against these: a statement from December read in January must find the
+  /// bookings already in last year's file.
+  Future<List<BudgetEntry>> entriesForYears(Iterable<int> years) async {
+    final out = <BudgetEntry>[];
+    for (final y in years.toSet()) {
+      if (y == year && file != null) {
+        out.addAll(entries);
+        continue;
+      }
+      BudgetFile? f;
+      try {
+        f = await fileForYear(y);
+      } catch (_) {
+        f = null; // an unreadable other year must not stop the import
+      }
+      if (f != null) out.addAll(entriesForYear(y, f));
+    }
+    out.sort((a, b) => a.date.compareTo(b.date));
+    return out;
+  }
 
   /// File entries plus queued ones for [y], oldest first.
   List<BudgetEntry> entriesForYear(int y, BudgetFile f) {

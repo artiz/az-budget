@@ -11,6 +11,7 @@ import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../theme.dart';
 import '../app.dart';
 import '../camera/receipt_frame.dart';
 import '../l10n/app_localizations.dart';
@@ -326,7 +327,7 @@ class _ReceiptCameraPageState extends State<ReceiptCameraPage> with WidgetsBindi
                     onLongPress: () => setState(() => _diag = !_diag),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(18)),
+                      decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(AzShape.surface)),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [

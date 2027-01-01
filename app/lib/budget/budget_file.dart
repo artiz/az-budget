@@ -395,11 +395,13 @@ class BudgetFile {
   }
 
   List<BudgetCategory> get expenseCategories => categories.where((c) => c.isExpense).toList();
+  List<BudgetCategory> get incomeCategories => categories.where((c) => c.isIncome).toList();
 
   /// Categories in alphabetical order (lists and pickers); [categories] keeps
   /// the file order, which the overview blocks follow.
   List<BudgetCategory> get categoriesByName => sortedByName(categories);
   List<BudgetCategory> get expenseCategoriesByName => sortedByName(expenseCategories);
+  List<BudgetCategory> get incomeCategoriesByName => sortedByName(incomeCategories);
 
   static List<BudgetCategory> sortedByName(Iterable<BudgetCategory> cats) =>
       cats.toList()..sort((a, b) => compareNames(a.name, b.name));

@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../theme.dart';
 import '../budget/budget_file.dart';
 import '../l10n/app_localizations.dart';
 import 'widgets.dart';
@@ -171,12 +172,12 @@ class _DayCell extends StatelessWidget {
       child: Material(
         color: selected ? scheme.primaryContainer : Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AzShape.surface),
           side: today ? BorderSide(color: scheme.primary, width: 1.5) : BorderSide.none,
         ),
         child: InkWell(
           key: ValueKey('calendar-day-$day'),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AzShape.surface),
           onTap: onTap,
           child: SizedBox(
             height: 43,

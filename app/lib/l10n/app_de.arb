@@ -1,6 +1,7 @@
 {
   "@@locale": "de",
   "appTitle": "AZ Budget",
+  "homeTitle": "Budget",
   "tabEntries": "Buchungen",
   "tabOverview": "Übersicht",
   "tabSettings": "Einstellungen",
@@ -245,7 +246,8 @@
   "cameraHintHold": "Ruhig halten…",
   "cameraHintManual": "Auslöser tippen für das Foto",
   "previousYear": "Vorjahr",
-  "yearByCategory": "Nach Kategorie: Ist / Ø Monat · Plan / Vorjahr",
+  "yearByCategory": "Ausgaben nach Kategorie: Ist / Ø Monat · Plan / Vorjahr",
+  "yearIncomeByCategory": "Einnahmen nach Kategorie: Ist / Ø Monat · Plan / Vorjahr",
   "monthlyAverage": "Ø Monat",
   "tilePinned": "An Schnellbuchungen angeheftet (lange drücken zum Lösen)",
   "tileUnpinned": "Gelöst",

@@ -1,6 +1,10 @@
 {
   "@@locale": "en",
   "appTitle": "AZ Budget",
+  "homeTitle": "Budget",
+  "@homeTitle": {
+    "description": "Home screen title next to the AZ logo, which already says AZ."
+  },
   "tabEntries": "Entries",
   "tabOverview": "Overview",
   "tabSettings": "Settings",
@@ -652,7 +656,8 @@
   "cameraHintHold": "Hold still…",
   "cameraHintManual": "Tap the shutter to take the photo",
   "previousYear": "Prev. year",
-  "yearByCategory": "By category: actual / Ø month · plan / previous year",
+  "yearByCategory": "Expenses by category: actual / Ø month · plan / previous year",
+  "yearIncomeByCategory": "Income by category: actual / Ø month · plan / previous year",
   "monthlyAverage": "Ø month",
   "tilePinned": "Pinned to quick entries (long-press to unpin)",
   "tileUnpinned": "Unpinned",

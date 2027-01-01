@@ -4,9 +4,11 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../theme.dart';
 import '../app.dart';
 import '../budget/budget_labels.dart';
 import '../l10n/app_localizations.dart';
+import 'widgets.dart';
 
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key, this.fromSettings = false});
@@ -71,16 +73,7 @@ class OnboardingPage extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 44,
-                            height: 32,
-                            decoration: BoxDecoration(color: const Color(0xFF15151A), borderRadius: BorderRadius.circular(8)),
-                            alignment: Alignment.center,
-                            child: const Text(
-                              'AZ',
-                              style: TextStyle(color: Color(0xFFFF2E7E), fontSize: 16, fontWeight: FontWeight.w800),
-                            ),
-                          ),
+                          const AzBadge(height: 32),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(l.onboardingTitle, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
@@ -101,7 +94,7 @@ class OnboardingPage extends StatelessWidget {
                                 height: 40,
                                 decoration: BoxDecoration(
                                   color: scheme.primaryContainer,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(AzShape.surface),
                                   border: Border(top: BorderSide(color: scheme.primary, width: 3)),
                                 ),
                                 alignment: Alignment.center,

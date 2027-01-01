@@ -34,7 +34,7 @@ void main() {
     final (title, amount, color) = sink.updates.last;
     expect(title, 'März');
     expect(amount, matches(RegExp(r'^\d[\d.\s\u00A0\u202F]* / 3[.\s\u00A0\u202F]000 €$'))); // de_AT groups with a narrow space
-    expect(color, [0xFF3BA55D, 0xFFD9A400, 0xFFFF2E7E][s.limitLevel(s.monthExpenses(3)).index]);
+    expect(color, [0xFF4FAE87, 0xFFF0B323, 0xFFFF765C][s.limitLevel(s.monthExpenses(3)).index]);
     // The fake records every call (the platform sink skips unchanged numbers).
     final before = sink.updates.length;
     await updater.update();

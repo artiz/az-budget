@@ -102,24 +102,72 @@ const Map<String, IconData> categoryIcons = {
   'more': Icons.more_horiz,
 };
 
-/// The colours offered in the category editor.
+/// The colours offered in the category editor: the azsw.dev graphics'
+/// red, ochre, blue, greens, plum, ink and greys, each also in the lighter
+/// tone the site uses on dark ground. No pink.
 const List<Color> categoryPalette = [
-  Color(0xFFFF2E7E),
-  Color(0xFFD6105E),
-  Color(0xFFE0453A),
-  Color(0xFFF08A24),
-  Color(0xFFD9A400),
-  Color(0xFF8DB600),
-  Color(0xFF3BA55D),
-  Color(0xFF1FA59A),
-  Color(0xFF1E9FD6),
-  Color(0xFF3A6FE0),
-  Color(0xFF5B4FD9),
-  Color(0xFF8E4FD6),
-  Color(0xFFB23AC2),
-  Color(0xFFA0623A),
-  Color(0xFF7A7A85),
-  Color(0xFF4A5B7A),
+  Color(0xFFC92D17), // red
+  Color(0xFF8F1F0F), // deep red
+  Color(0xFFF0B323), // ochre
+  Color(0xFFB07F0A), // dark ochre
+  Color(0xFF2B4C9B), // blue
+  Color(0xFF5F82D8), // light blue
+  Color(0xFF1F6B4F), // green
+  Color(0xFF0A7B50), // emerald
+  Color(0xFF4FAE87), // light green
+  Color(0xFF6A3A78), // plum
+  Color(0xFFB58AC4), // light plum
+  Color(0xFF15120F), // ink
+  Color(0xFF8A8479), // grey
+  Color(0xFFB9B09A), // sand
+];
+
+/// Colours stored by the old (pink) palette, shown as the nearest site
+/// colour; the file keeps what it has until a colour is picked anew.
+const Map<int, int> _legacyPalette = {
+  0xFF2E7E: 0xC92D17, // pink → red
+  0xD6105E: 0x8F1F0F, // deep pink → deep red
+  0xE0453A: 0xC92D17,
+  0xF08A24: 0xF0B323, // orange → ochre
+  0xD9A400: 0xB07F0A,
+  0x8DB600: 0x4FAE87,
+  0x3BA55D: 0x1F6B4F,
+  0x1FA59A: 0x0A7B50,
+  0x1E9FD6: 0x5F82D8,
+  0x3A6FE0: 0x2B4C9B,
+  0x5B4FD9: 0x2B4C9B,
+  0x8E4FD6: 0x6A3A78,
+  0xB23AC2: 0xB58AC4, // magenta → light plum
+  0xA0623A: 0x8A8479,
+  0x7A7A85: 0x8A8479,
+  0x4A5B7A: 0x15120F,
+};
+
+/// On dark ground the site lifts its colours; a stored dark one would
+/// vanish there (ink on warm black).
+const Map<int, int> _onDark = {
+  0xC92D17: 0xFF765C,
+  0x8F1F0F: 0xE8593F,
+  0xB07F0A: 0xF0B323,
+  0x2B4C9B: 0x5F82D8,
+  0x1F6B4F: 0x4FAE87,
+  0x0A7B50: 0x3FBF8A,
+  0x6A3A78: 0xB58AC4,
+  0x15120F: 0xF4EFE2,
+  0x8A8479: 0xB9B09A,
+};
+
+/// Colours for categories without one in the file, by name hash: the
+/// site's graphics (light ground, dark ground).
+const List<(int, int)> _derived = [
+  (0xC92D17, 0xFF765C), // red
+  (0x2B4C9B, 0x5F82D8), // blue
+  (0xB07F0A, 0xF0B323), // ochre
+  (0x1F6B4F, 0x4FAE87), // green
+  (0x6A3A78, 0xB58AC4), // plum
+  (0x0A7B50, 0x3FBF8A), // emerald
+  (0x15120F, 0xF4EFE2), // ink
+  (0x8A8479, 0xB9B09A), // grey
 ];
 
 Color? parseHexColor(String hex) {
@@ -133,21 +181,26 @@ String hexOfColor(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).pa
 /// derived from the name.
 Color categoryColorOf(BuildContext context, String name) => categoryColor(name, Theme.of(context).brightness, hex: AppScope.of(context).budget.file?.category(name)?.color);
 
-/// A stable accent per category: the [hex] chosen in the file, else derived
-/// from the name so new categories get a colour without any code change.
+/// A stable accent per category: the [hex] chosen in the file (an old
+/// palette colour as its site colour), else one of the site's colours by
+/// name, so new categories get a colour without any code change.
 Color categoryColor(String name, Brightness brightness, {String? hex}) {
+  final dark = brightness == Brightness.dark;
   if (hex != null && hex.isNotEmpty) {
     final c = parseHexColor(hex);
-    if (c != null) return c;
+    if (c != null) {
+      var rgb = c.toARGB32() & 0xFFFFFF;
+      rgb = _legacyPalette[rgb] ?? rgb;
+      if (dark) rgb = _onDark[rgb] ?? rgb;
+      return Color(0xFF000000 | rgb);
+    }
   }
-  const hues = [335.0, 20.0, 45.0, 90.0, 150.0, 185.0, 210.0, 250.0, 280.0, 310.0];
   var h = 0;
   for (final c in name.codeUnits) {
     h = (h * 31 + c) & 0x7fffffff;
   }
-  final hue = hues[h % hues.length];
-  final dark = brightness == Brightness.dark;
-  return HSLColor.fromAHSL(1, hue, dark ? 0.55 : 0.5, dark ? 0.62 : 0.42).toColor();
+  final (light, onDark) = _derived[h % _derived.length];
+  return Color(0xFF000000 | (dark ? onDark : light));
 }
 
 /// An icon per category, chosen by keywords in its name (German, English and
@@ -209,18 +262,22 @@ class CategoryDot extends StatelessWidget {
   }
 }
 
-/// Colour of an amount: income green, expenses over the entry limits pink.
+/// Colour of an amount: income green, expenses over the entry limits red.
 Color amountColor(BuildContext context, BudgetEntry e, BudgetService budget) {
   final scheme = Theme.of(context).colorScheme;
   final cat = budget.file?.category(e.category);
   if (cat?.isTransfer ?? false) return scheme.onSurfaceVariant;
   if (e.amount < 0) return scheme.tertiary;
   final limits = budget.entryLimits;
-  if (limits.length >= 3 && e.amount >= limits[2]) return AzColors.pinkInk;
+  if (limits.length >= 3 && e.amount >= limits[2]) return Theme.of(context).brightness == Brightness.dark ? AzColors.redDark : AzColors.redDeep;
   if (limits.length >= 2 && e.amount >= limits[1]) return scheme.primary;
   if (limits.isNotEmpty && e.amount >= limits[0]) return scheme.primary;
   return scheme.onSurface;
 }
+
+/// Text in the booking list is this much larger than the app's small text
+/// (the list is what the app is read for; Jost reads smaller than Inter).
+const double entryListScale = 1.1;
 
 class EntryTile extends StatelessWidget {
   const EntryTile({super.key, required this.entry, this.onTap, this.onLongPress, this.trailing, this.zebra = false, this.dayStart = false});
@@ -245,7 +302,7 @@ class EntryTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: zebra ? scheme.surfaceContainerLow : null,
-        border: dayStart ? Border(top: BorderSide(color: scheme.outline, width: 2)) : null,
+        border: dayStart ? Border(top: BorderSide(color: scheme.outline)) : null,
       ),
       // Its own (transparent) Material: the row's shading would hide the ink otherwise.
       child: Material(
@@ -255,7 +312,7 @@ class EntryTile extends StatelessWidget {
           onLongPress: onLongPress,
           dense: true,
           leading: SizedBox(
-            width: 44,
+            width: 44 * entryListScale,
             // Shrinks instead of overflowing with a large system font size.
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -264,10 +321,10 @@ class EntryTile extends StatelessWidget {
                 children: [
                   Text(
                     dateDm(entry.date),
-                    style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 12 * entryListScale, color: scheme.onSurfaceVariant, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
-                  Icon(categoryIcon(cat, entry.category), size: 16, color: color),
+                  Icon(categoryIcon(cat, entry.category), size: 16 * entryListScale, color: color),
                 ],
               ),
             ),
@@ -276,13 +333,14 @@ class EntryTile extends StatelessWidget {
             entry.description.isEmpty ? entry.category : entry.description,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontWeight: FontWeight.w500, fontStyle: isTransfer ? FontStyle.italic : null, color: isTransfer ? scheme.onSurfaceVariant : null),
+            // 13 is the dense ListTile's title size.
+            style: TextStyle(fontSize: 13 * entryListScale, fontWeight: FontWeight.w600, fontStyle: isTransfer ? FontStyle.italic : null, color: isTransfer ? scheme.onSurfaceVariant : null),
           ),
           subtitle: Text(
             [entry.category, if (entry.note.isNotEmpty) oneLine(entry.note)].join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            style: TextStyle(fontSize: 12 * entryListScale, fontWeight: FontWeight.w500, color: scheme.onSurfaceVariant),
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -290,11 +348,11 @@ class EntryTile extends StatelessWidget {
               if (entry.isPending)
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: Icon(Icons.cloud_upload_outlined, size: 16, color: scheme.onSurfaceVariant),
+                  child: Icon(Icons.cloud_upload_outlined, size: 16 * entryListScale, color: scheme.onSurfaceVariant),
                 ),
               Text(
                 euro(entry.amount),
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15, color: amountColor(context, entry, budget), fontFeatures: const [FontFeature.tabularFigures()]),
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15 * entryListScale, color: amountColor(context, entry, budget), fontFeatures: const [FontFeature.tabularFigures()]),
               ),
               ?trailing,
             ],
@@ -352,7 +410,7 @@ class SyncStatusBar extends StatelessWidget {
                   child: DropdownButton<int>(
                     value: budget.year,
                     isDense: true,
-                    style: TextStyle(fontFamily: 'Inter', fontSize: 13, fontWeight: FontWeight.w600, color: scheme.onSurface),
+                    style: TextStyle(fontFamily: azFont, fontSize: 13, fontWeight: FontWeight.w600, color: scheme.onSurface, fontFeatures: const [FontFeature.tabularFigures()]),
                     items: [for (final f in budget.yearFiles) DropdownMenuItem(value: f.year, child: Text('${f.year}'))],
                     onChanged: (y) => y == null ? null : budget.selectYear(y),
                   ),
@@ -361,6 +419,27 @@ class SyncStatusBar extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The "AZ" mark next to the app name: white on the red square, as the
+/// site's buttons.
+class AzBadge extends StatelessWidget {
+  const AzBadge({super.key, this.height = 20});
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: height * 1.4,
+      height: height,
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(AzShape.control)),
+      alignment: Alignment.center,
+      child: Text(
+        'AZ',
+        style: TextStyle(color: Theme.of(context).colorScheme.onPrimary, fontSize: height * 0.55, fontWeight: FontWeight.w900, height: 1),
+      ),
     );
   }
 }

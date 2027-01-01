@@ -126,6 +126,21 @@ void main() {
     expect(s2.year, 2027);
   });
 
+  test('an import on New Year\'s Day sees last year\'s bookings too', () async {
+    final s2 = BudgetService(folder: folder, settings: settings, queueDir: tmp, clock: () => DateTime(2027, 1, 1));
+    await s2.sync();
+    folder.createdName = 'Budget 2027.xlsx';
+    await s2.createYearFile(2027);
+    expect(s2.year, 2027);
+    expect(s2.entries, isEmpty, reason: 'the new file: what the import compared with before');
+    await s2.addEntry(BudgetEntry(date: DateTime(2027, 1, 1), category: 'Kinder', description: 'Marina', amount: 7));
+    final both = await s2.entriesForYears({2027, 2026, 2020});
+    expect(both.where((e) => e.date.year == 2026), hasLength(36));
+    expect(both.where((e) => e.date.year == 2027), hasLength(1), reason: 'the new year, queued or written');
+    expect(both.map((e) => e.date).toList(), orderedEquals([...both.map((e) => e.date)]..sort()));
+    expect(await s2.entriesForYears({2020}), isEmpty, reason: 'a year without a file adds nothing');
+  });
+
   test('a new year file is created from the latest one', () async {
     final s2 = BudgetService(folder: folder, settings: settings, queueDir: tmp, clock: () => DateTime(2027, 1, 2));
     await s2.sync();

@@ -13,6 +13,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get appTitle => 'AZ Budget';
 
   @override
+  String get homeTitle => 'Budget';
+
+  @override
   String get tabEntries => 'Buchungen';
 
   @override
@@ -890,7 +893,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get previousYear => 'Vorjahr';
 
   @override
-  String get yearByCategory => 'Nach Kategorie: Ist / Ø Monat · Plan / Vorjahr';
+  String get yearByCategory =>
+      'Ausgaben nach Kategorie: Ist / Ø Monat · Plan / Vorjahr';
+
+  @override
+  String get yearIncomeByCategory =>
+      'Einnahmen nach Kategorie: Ist / Ø Monat · Plan / Vorjahr';
 
   @override
   String get monthlyAverage => 'Ø Monat';

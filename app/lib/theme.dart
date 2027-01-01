@@ -1,41 +1,51 @@
-/// The artiz.github.io look: Inter, near-black surfaces with a hot-pink
-/// accent in the dark theme, cool grey with a deep pink in the light theme.
+/// The azsw.dev look: Jost, warm paper and ink, a signal red, square
+/// corners. Light: ink on paper; dark: paper on warm black, the red lifted
+/// so it reads on it. Colours are the site's own (`style.css`).
 library;
 
 import 'package:flutter/material.dart';
 
 class AzColors {
-  static const pink = Color(0xFFFF2E7E);
-  static const pinkHover = Color(0xFFFF5797);
-  static const pinkText = Color(0xFFFF6AA3);
-  static const pinkDeep = Color(0xFFD6105E);
-  static const pinkInk = Color(0xFFC00D55);
-  static const pinkSoft = Color(0xFFF1B8CF);
+  // The site's palette.
+  static const red = Color(0xFFC92D17);
+  static const redDark = Color(0xFFFF765C); // the accent on dark ground
+  static const redDeep = Color(0xFF8F1F0F); // over the last entry limit
+  static const redTint = Color(0xFFF3DDD0);
+  static const redTintDark = Color(0xFF3A1F18);
+  static const ochre = Color(0xFFF0B323);
+  static const blue = Color(0xFF2B4C9B);
+  static const green = Color(0xFF1F6B4F);
+  static const greenDark = Color(0xFF4FAE87);
 
-  static const bgDark = Color(0xFF08080B);
-  static const surfaceDark = Color(0xFF15151A);
-  static const surface2Dark = Color(0xFF1C1C25);
-  static const textDark = Color(0xFFF5F5F7);
-  static const text2Dark = Color(0xFFCFCFD8);
-  static const mutedDark = Color(0xFF8F8F9C);
+  static const ink = Color(0xFF15120F);
+  static const white = Color(0xFFFFFDF6);
 
-  static const bgLight = Color(0xFFE8EAEE);
-  static const surfaceLight = Color(0xFFFFFFFF);
-  static const surface2Light = Color(0xFFF4F4F6);
-  static const textLight = Color(0xFF15151A);
-  static const text2Light = Color(0xFF3B3B40);
-  static const mutedLight = Color(0xFF6F6F7A);
+  static const paper = Color(0xFFF4EFE2);
+  static const shade = Color(0xFFE6DFCB);
+  static const line = Color(0xFFB9B09A);
+  static const mutedLight = Color(0xFF6B6457);
 
-  static const green = Color(0xFF4E7A5A);
-  static const greenBright = Color(0xFF6FCF97);
+  static const paperDark = Color(0xFF1B1814);
+  static const surfaceDark = Color(0xFF24201B);
+  static const shadeDark = Color(0xFF36302A);
+  static const lineDark = Color(0xFF5D5548);
+  static const inkDark = Color(0xFFF4EFE2);
+  static const mutedDark = Color(0xFFA89F8F);
 
-  // Month-limit traffic light, tuned to the two themes.
-  static const okDark = Color(0xFF5CCB8A);
-  static const warnDark = Color(0xFFF0B23F);
-  static const overDark = Color(0xFFFF4D6D);
-  static const okLight = Color(0xFF2F8F5B);
-  static const warnLight = Color(0xFFC48A14);
-  static const overLight = Color(0xFFD6105E);
+  // Month-limit traffic light, tuned to the two grounds.
+  static const okDark = greenDark;
+  static const warnDark = ochre;
+  static const overDark = redDark;
+  static const okLight = green;
+  static const warnLight = Color(0xFFA87606); // ochre darkened to read on paper
+  static const overLight = red;
+}
+
+/// Corner radii: the site's panels and buttons are square; the app keeps a
+/// small radius on surfaces so stacked cards still read as separate.
+class AzShape {
+  static const double surface = 4;
+  static const double control = 2;
 }
 
 /// Where the month's expenses stand against Monatslimit 1 and 2.
@@ -56,82 +66,129 @@ IconData limitIcon(LimitLevel level) => switch (level) {
       LimitLevel.over => Icons.error_outline,
     };
 
+const String azFont = 'Jost';
+
+/// Digits of equal width everywhere, so amounts line up in every list and
+/// table (Jost's default digits are proportional). Text is a step heavier
+/// than Material's defaults: Jost 400 reads lighter than Inter did.
+TextTheme _tabular(TextTheme t) {
+  TextStyle? f(TextStyle? s) => s?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+  return t.copyWith(
+    displayLarge: f(t.displayLarge),
+    displayMedium: f(t.displayMedium),
+    displaySmall: f(t.displaySmall),
+    headlineLarge: f(t.headlineLarge)?.copyWith(fontWeight: FontWeight.w900),
+    headlineMedium: f(t.headlineMedium)?.copyWith(fontWeight: FontWeight.w900),
+    headlineSmall: f(t.headlineSmall)?.copyWith(fontWeight: FontWeight.w700),
+    titleLarge: f(t.titleLarge)?.copyWith(fontWeight: FontWeight.w700),
+    titleMedium: f(t.titleMedium)?.copyWith(fontWeight: FontWeight.w600),
+    titleSmall: f(t.titleSmall)?.copyWith(fontWeight: FontWeight.w600),
+    bodyLarge: f(t.bodyLarge)?.copyWith(fontWeight: FontWeight.w500),
+    bodyMedium: f(t.bodyMedium)?.copyWith(fontWeight: FontWeight.w500),
+    bodySmall: f(t.bodySmall)?.copyWith(fontWeight: FontWeight.w500),
+    labelLarge: f(t.labelLarge)?.copyWith(fontWeight: FontWeight.w700),
+    labelMedium: f(t.labelMedium)?.copyWith(fontWeight: FontWeight.w600),
+    labelSmall: f(t.labelSmall)?.copyWith(fontWeight: FontWeight.w600),
+  );
+}
+
 ThemeData azTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
+  final accent = dark ? AzColors.redDark : AzColors.red;
+  final ground = dark ? AzColors.paperDark : AzColors.paper;
   final scheme = ColorScheme(
     brightness: brightness,
-    primary: dark ? AzColors.pink : AzColors.pinkDeep,
-    onPrimary: Colors.white,
-    primaryContainer: dark ? const Color(0xFF3A1226) : AzColors.pinkSoft,
-    onPrimaryContainer: dark ? AzColors.pinkText : AzColors.pinkInk,
-    secondary: dark ? AzColors.text2Dark : AzColors.text2Light,
-    onSecondary: dark ? AzColors.bgDark : Colors.white,
-    secondaryContainer: dark ? AzColors.surface2Dark : AzColors.surface2Light,
-    onSecondaryContainer: dark ? AzColors.textDark : AzColors.textLight,
-    tertiary: dark ? AzColors.greenBright : AzColors.green,
-    onTertiary: Colors.white,
-    error: dark ? const Color(0xFFFF6B6B) : const Color(0xFFB3261E),
-    onError: Colors.white,
-    surface: dark ? AzColors.surfaceDark : AzColors.surfaceLight,
-    onSurface: dark ? AzColors.textDark : AzColors.textLight,
+    primary: accent,
+    // The site puts ink on its light red in the dark theme, white on red in the light one.
+    onPrimary: dark ? AzColors.ink : AzColors.white,
+    primaryContainer: dark ? AzColors.redTintDark : AzColors.redTint,
+    onPrimaryContainer: dark ? AzColors.redDark : AzColors.redDeep,
+    secondary: dark ? AzColors.inkDark : AzColors.ink,
+    onSecondary: dark ? AzColors.ink : AzColors.paper,
+    secondaryContainer: dark ? AzColors.shadeDark : AzColors.shade,
+    onSecondaryContainer: dark ? AzColors.inkDark : AzColors.ink,
+    tertiary: dark ? AzColors.greenDark : AzColors.green,
+    onTertiary: dark ? AzColors.ink : AzColors.white,
+    error: dark ? AzColors.redDark : AzColors.redDeep,
+    onError: dark ? AzColors.ink : AzColors.white,
+    surface: dark ? AzColors.surfaceDark : AzColors.white,
+    onSurface: dark ? AzColors.inkDark : AzColors.ink,
     onSurfaceVariant: dark ? AzColors.mutedDark : AzColors.mutedLight,
-    surfaceContainerHighest: dark ? AzColors.surface2Dark : AzColors.surface2Light,
-    surfaceContainerLow: dark ? const Color(0xFF101014) : const Color(0xFFF7F7F9),
-    outline: dark ? const Color(0xFF2A2A33) : const Color(0xFFD6D9E0),
-    outlineVariant: dark ? const Color(0xFF1F1F27) : const Color(0xFFE3E5EA),
+    surfaceContainerHighest: dark ? AzColors.shadeDark : AzColors.shade,
+    surfaceContainerLow: dark ? const Color(0xFF201C18) : const Color(0xFFF8F4EA),
+    outline: dark ? AzColors.lineDark : AzColors.line,
+    outlineVariant: dark ? AzColors.shadeDark : AzColors.shade,
     shadow: Colors.black,
     scrim: Colors.black,
-    inverseSurface: dark ? AzColors.textDark : AzColors.textLight,
-    onInverseSurface: dark ? AzColors.bgDark : Colors.white,
-    inversePrimary: dark ? AzColors.pinkDeep : AzColors.pink,
+    inverseSurface: dark ? AzColors.inkDark : AzColors.ink,
+    onInverseSurface: dark ? AzColors.ink : AzColors.paper,
+    inversePrimary: dark ? AzColors.red : AzColors.redDark,
   );
-  final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: 'Inter');
+  final base = ThemeData(colorScheme: scheme, useMaterial3: true, fontFamily: azFont);
+  RoundedRectangleBorder box(double r, {BorderSide side = BorderSide.none}) => RoundedRectangleBorder(borderRadius: BorderRadius.circular(r), side: side);
+  final buttonShape = WidgetStatePropertyAll<OutlinedBorder>(box(AzShape.control));
+  const buttonText = WidgetStatePropertyAll(TextStyle(fontFamily: azFont, fontWeight: FontWeight.w700, fontSize: 15));
   return base.copyWith(
-    scaffoldBackgroundColor: dark ? AzColors.bgDark : AzColors.bgLight,
+    scaffoldBackgroundColor: ground,
     appBarTheme: AppBarTheme(
-      backgroundColor: dark ? AzColors.bgDark : AzColors.bgLight,
+      backgroundColor: ground,
       foregroundColor: scheme.onSurface,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: TextStyle(fontFamily: 'Inter', fontSize: 20, fontWeight: FontWeight.w700, color: scheme.onSurface),
+      // The site's headings: Jost at its heaviest.
+      titleTextStyle: TextStyle(fontFamily: azFont, fontSize: 22, fontWeight: FontWeight.w900, color: scheme.onSurface, fontFeatures: const [FontFeature.tabularFigures()]),
     ),
     cardTheme: CardThemeData(
       color: scheme.surface,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: scheme.outline)),
+      shape: box(AzShape.surface, side: BorderSide(color: scheme.outlineVariant)),
       margin: EdgeInsets.zero,
     ),
     chipTheme: ChipThemeData(
       backgroundColor: scheme.surface,
       side: BorderSide(color: scheme.outline),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      labelStyle: TextStyle(fontFamily: 'Inter', color: scheme.onSurface, fontWeight: FontWeight.w500),
+      shape: box(AzShape.control),
+      labelStyle: TextStyle(fontFamily: azFont, color: scheme.onSurface, fontWeight: FontWeight.w500),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surface,
       indicatorColor: scheme.primaryContainer,
-      labelTextStyle: WidgetStateProperty.all(const TextStyle(fontFamily: 'Inter', fontSize: 12, fontWeight: FontWeight.w500)),
+      indicatorShape: box(AzShape.control),
+      labelTextStyle: WidgetStateProperty.all(const TextStyle(fontFamily: azFont, fontSize: 12, fontWeight: FontWeight.w500)),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: scheme.primary,
       foregroundColor: scheme.onPrimary,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      // The site's red "mail" square: flat, no shadow.
+      shape: box(AzShape.control),
+      elevation: 0,
+      focusElevation: 0,
+      hoverElevation: 0,
+      highlightElevation: 0,
+      extendedTextStyle: const TextStyle(fontFamily: azFont, fontWeight: FontWeight.w700, fontSize: 15),
     ),
+    filledButtonTheme: FilledButtonThemeData(style: ButtonStyle(shape: buttonShape, textStyle: buttonText)),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: ButtonStyle(shape: buttonShape, textStyle: buttonText)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: ButtonStyle(shape: buttonShape, textStyle: buttonText)),
+    textButtonTheme: TextButtonThemeData(style: ButtonStyle(shape: buttonShape, textStyle: buttonText)),
+    segmentedButtonTheme: SegmentedButtonThemeData(style: ButtonStyle(shape: buttonShape)),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: scheme.surfaceContainerHighest,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.outline)),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.outline)),
-      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: scheme.primary, width: 1.5)),
+      fillColor: scheme.surfaceContainerLow,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(AzShape.control), borderSide: BorderSide(color: scheme.outline)),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AzShape.control), borderSide: BorderSide(color: scheme.outline)),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(AzShape.control), borderSide: BorderSide(color: scheme.primary, width: 2)),
     ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: scheme.surface,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(AzShape.surface))),
     ),
-    dialogTheme: DialogThemeData(backgroundColor: scheme.surface, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+    dialogTheme: DialogThemeData(backgroundColor: scheme.surface, shape: box(AzShape.surface)),
+    popupMenuTheme: PopupMenuThemeData(shape: box(AzShape.surface), color: scheme.surface),
     // Every snackbar gets a close cross: "saved" messages must not sit on the table.
-    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, showCloseIcon: true, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-    textTheme: base.textTheme.apply(fontFamily: 'Inter', bodyColor: scheme.onSurface, displayColor: scheme.onSurface),
+    snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, showCloseIcon: true, shape: box(AzShape.surface)),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
+    textTheme: _tabular(base.textTheme.apply(fontFamily: azFont, bodyColor: scheme.onSurface, displayColor: scheme.onSurface)),
   );
 }
