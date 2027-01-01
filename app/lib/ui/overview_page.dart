@@ -541,8 +541,9 @@ class _YearRow extends StatelessWidget {
 
 /// What the category's year consists of: the months with an amount (a tap
 /// opens that month, where the row expands down to single bookings), then
-/// the descriptions with count and sum, largest first.
-class _YearCategoryBreakdown extends StatelessWidget {
+/// the descriptions with count and sum, largest first; past the first
+/// [topDescriptions] a triangle row opens the rest.
+class _YearCategoryBreakdown extends StatefulWidget {
   const _YearCategoryBreakdown({required this.entries, required this.monthLabel, required this.onMonth, this.sign = 1});
   final List<BudgetEntry> entries;
 
@@ -555,7 +556,19 @@ class _YearCategoryBreakdown extends StatelessWidget {
   static const int topDescriptions = 8;
 
   @override
+  State<_YearCategoryBreakdown> createState() => _YearCategoryBreakdownState();
+}
+
+class _YearCategoryBreakdownState extends State<_YearCategoryBreakdown> {
+  bool _all = false;
+
+  @override
   Widget build(BuildContext context) {
+    const topDescriptions = _YearCategoryBreakdown.topDescriptions;
+    final entries = widget.entries;
+    final sign = widget.sign;
+    final monthLabel = widget.monthLabel;
+    final onMonth = widget.onMonth;
     final l = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final small = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
@@ -599,7 +612,7 @@ class _YearCategoryBreakdown extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          for (final g in sorted.take(topDescriptions))
+          for (final g in _all ? sorted : sorted.take(topDescriptions))
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Row(
@@ -615,9 +628,17 @@ class _YearCategoryBreakdown extends StatelessWidget {
               ),
             ),
           if (sorted.length > topDescriptions)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(l.moreDescriptions(sorted.length - topDescriptions), style: small),
+            InkWell(
+              onTap: () => setState(() => _all = !_all),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Icon(_all ? Icons.arrow_drop_down : Icons.arrow_right, size: 20, color: scheme.onSurfaceVariant),
+                    Text(_all ? l.showLess : l.moreDescriptions(sorted.length - topDescriptions), style: small),
+                  ],
+                ),
+              ),
             ),
         ],
       ),
